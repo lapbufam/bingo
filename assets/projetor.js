@@ -139,15 +139,81 @@ function hideReveal() {
 // =========================================================================
 // 3. CENA 3D PRÓPRIA DO PROJETOR (ANIMAÇÃO GUIADA POR EVENTOS)
 // =========================================================================
-const GLOBE_CENTER = new THREE.Vector3(0, 2.35, 0);
+const GLOBE_CENTER = new THREE.Vector3(0, 2.45, 0);
 const GLOBE_RADIUS = 2.65;
 const BALL_RADIUS = 0.26;
 const NUM_BAFFLES = 4;
-const BAFFLE_WIDTH = 3.2;
-const BAFFLE_DEPTH = 0.62;
-const BAFFLE_THICKNESS = 0.06;
-const BAFFLE_RADIAL_POS = GLOBE_RADIUS - BAFFLE_DEPTH * 0.5 - 0.06;
+const BAFFLE_WIDTH = 3.0;
+const BAFFLE_DEPTH = 0.44;
+const BAFFLE_THICKNESS = 0.04;
+const BAFFLE_RADIAL_POS = GLOBE_RADIUS - BAFFLE_DEPTH * 0.5 - 0.08;
 const HATCH_LOCAL_POS = new THREE.Vector3(0, -GLOBE_RADIUS + 0.05, 0.42);
+
+const VALID_BALL_WEIGHTS = ['leves', 'normal', 'pesadas'];
+const WEIGHT_PRESETS = {
+  leves: {
+    gravity: -14.5,
+    restitutionWall: 0.44,
+    restitutionBall: 0.48,
+    frictionWall: 0.20,
+    frictionBall: 0.20,
+    airDrag: 0.9993,
+    rollingDrag: 0.994,
+    maxWallTangentialRatio: 0.55,
+    tumbleImpulse: 2.3,
+    spinBoost: 3.0,
+  },
+  normal: {
+    gravity: -21.0,
+    restitutionWall: 0.30,
+    restitutionBall: 0.34,
+    frictionWall: 0.16,
+    frictionBall: 0.24,
+    airDrag: 0.9990,
+    rollingDrag: 0.990,
+    maxWallTangentialRatio: 0.48,
+    tumbleImpulse: 1.65,
+    spinBoost: 2.3,
+  },
+  pesadas: {
+    gravity: -30.0,
+    restitutionWall: 0.18,
+    restitutionBall: 0.22,
+    frictionWall: 0.14,
+    frictionBall: 0.28,
+    airDrag: 0.9985,
+    rollingDrag: 0.985,
+    maxWallTangentialRatio: 0.42,
+    tumbleImpulse: 1.0,
+    spinBoost: 1.6,
+  },
+};
+const BASE_IDLE_SPEED = 0.18;
+const BASE_SPIN_SPEED = 2.4;
+const BASE_DRAW_SPEED = 2.6;
+const BASE_HATCH_SPEED = 1.15;
+
+const globeSettings = {
+  spinSpeed: 1.0,
+  spinDir: 1,
+  ballWeight: 'normal',
+};
+let spinPhase = 'idle'; // 'idle' | 'free' | 'draw' | 'hatch'
+
+function getWeightPreset() {
+  return WEIGHT_PRESETS[globeSettings.ballWeight] || WEIGHT_PRESETS.normal;
+}
+
+function getTargetSpinVel(baseSpeed) {
+  return globeSettings.spinDir * baseSpeed * globeSettings.spinSpeed;
+}
+
+function applySpinTargetFromPhase() {
+  if (spinPhase === 'free') targetAngularVel = getTargetSpinVel(BASE_SPIN_SPEED);
+  else if (spinPhase === 'hatch') targetAngularVel = globeSettings.spinDir * BASE_HATCH_SPEED * Math.min(1.3, globeSettings.spinSpeed);
+  else if (spinPhase === 'draw') targetAngularVel = getTargetSpinVel(BASE_DRAW_SPEED);
+  else targetAngularVel = getTargetSpinVel(BASE_IDLE_SPEED);
+}
 
 let threeReady = false;
 let renderer = null;
@@ -166,25 +232,18 @@ let activeChuteBall = null;
 let hatchOpen = false;
 let hatchAngle = 0;
 let hatchOpenTime = 0;
-let globeAngularVel = 0.22;
-let targetAngularVel = 0.22;
+let globeAngularVel = 0.18;
+let targetAngularVel = 0.18;
 let elapsedTime = 0;
 let lastFrameTime = null;
 let ballFontRefreshScheduled = false;
 
-// Física copiada da janela principal: mesmos parâmetros, solver e grade espacial.
+// Física espelhada da janela principal: mesmos presets de peso, solver e grade espacial.
 let physicsAccumulator = 0;
 const FIXED_DT = 1 / 60;
 const SUB_STEPS = 5;
 
-const PHYS_GRAVITY = -18.6;
 const PHYS_INNER_R = GLOBE_RADIUS - BALL_RADIUS - 0.07;
-const PHYS_RESTITUTION_WALL = 0.30;
-const PHYS_RESTITUTION_BALL = 0.34;
-const PHYS_FRICTION_WALL = 0.46;
-const PHYS_FRICTION_BALL = 0.30;
-const PHYS_ROLLING_DRAG = 0.992;
-const PHYS_AIR_DRAG = 0.9990;
 const PHYS_INV_BALL_R = 1 / BALL_RADIUS;
 const PHYS_HALF_BAFFLE_W = BAFFLE_WIDTH * 0.5;
 const PHYS_HALF_BAFFLE_T = BAFFLE_THICKNESS * 0.5 + BALL_RADIUS;
@@ -390,11 +449,11 @@ function initScene() {
     return { ...spec, light };
   });
 
-  // Materiais
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4a44a, metalness: 0.88, roughness: 0.24 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xdbe4ee, metalness: 0.92, roughness: 0.18 });
-  const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x3b2314, metalness: 0.12, roughness: 0.48 });
-  const velvetRedMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, metalness: 0.04, roughness: 0.88 });
+  // Materiais (estilo gaiola cromada clássica de arame)
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe6edf5, metalness: 0.94, roughness: 0.14 });
+  const brushedSteelMat = new THREE.MeshStandardMaterial({ color: 0xa6b2c2, metalness: 0.86, roughness: 0.28 });
+  const blackCapMat = new THREE.MeshStandardMaterial({ color: 0x161920, metalness: 0.16, roughness: 0.50 });
+  const boardBlueMat = new THREE.MeshStandardMaterial({ color: 0x163d86, metalness: 0.12, roughness: 0.42 });
 
   // Palco
   const stageMesh = new THREE.Mesh(
@@ -431,40 +490,47 @@ function initScene() {
   }
   scene.add(bokehGroup);
 
-  // Base / pedestal
+  // Base / pedestal azul com borda cromada e duas hastes verticais finas
   const baseGroup = new THREE.Group();
-  const basePlinth = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.55, 4.4), darkWoodMat);
-  basePlinth.position.set(0, -1.52, 0.4);
+  const basePlinth = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.46, 5.2), boardBlueMat);
+  basePlinth.position.set(0, -1.49, 0.9);
   basePlinth.castShadow = true;
   basePlinth.receiveShadow = true;
   baseGroup.add(basePlinth);
 
-  const baseTrim = new THREE.Mesh(new THREE.BoxGeometry(7.35, 0.1, 4.55), brassMat);
-  baseTrim.position.set(0, -1.24, 0.4);
-  baseGroup.add(baseTrim);
+  const trimFront = new THREE.Mesh(new THREE.BoxGeometry(7.32, 0.06, 0.08), chromeMat);
+  trimFront.position.set(0, -1.26, 3.52);
+  const trimBack = trimFront.clone();
+  trimBack.position.z = -1.72;
+  const trimLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 5.32), chromeMat);
+  trimLeft.position.set(-3.62, -1.26, 0.9);
+  const trimRight = trimLeft.clone();
+  trimRight.position.x = 3.62;
+  baseGroup.add(trimFront, trimBack, trimLeft, trimRight);
 
-  [-3.1, 3.1].forEach(x => {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 3.9, 16), brassMat);
-    leg.position.set(x, 0.55, 0);
+  [-3.12, 3.12].forEach(x => {
+    const legHeight = GLOBE_CENTER.y - (-1.24);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, legHeight, 16), chromeMat);
+    leg.position.set(x, -1.24 + legHeight * 0.5, 0);
     leg.castShadow = true;
     baseGroup.add(leg);
 
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 0.22, 20), brassMat);
-    foot.position.set(x, -1.12, 0);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.12, 20), brushedSteelMat);
+    foot.position.set(x, -1.20, 0);
     baseGroup.add(foot);
 
-    const hub = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 20), brassMat);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.24, 20), chromeMat);
     hub.position.set(x, GLOBE_CENTER.y, 0);
     baseGroup.add(hub);
   });
   scene.add(baseGroup);
 
-  // Globo e estrutura
+  // Globo cromado aramado
   globeGroup = new THREE.Group();
   globeGroup.position.copy(GLOBE_CENTER);
   scene.add(globeGroup);
 
-  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6.6, 16), chromeMat);
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 7.6, 16), chromeMat);
   axle.rotation.z = Math.PI / 2;
   globeGroup.add(axle);
 
@@ -472,7 +538,7 @@ function initScene() {
     const angle = (i / NUM_BAFFLES) * Math.PI * 2;
     const baffle = new THREE.Mesh(
       new THREE.BoxGeometry(BAFFLE_WIDTH, BAFFLE_THICKNESS, BAFFLE_DEPTH),
-      brassMat
+      brushedSteelMat
     );
     baffle.position.set(0, Math.sin(angle) * BAFFLE_RADIAL_POS, Math.cos(angle) * BAFFLE_RADIAL_POS);
     baffle.rotation.x = -angle;
@@ -481,96 +547,105 @@ function initScene() {
     globeGroup.add(baffle);
   }
 
-  const numMeridians = 10;
+  const POLAR_CAP_RADIUS = 0.68;
+  const POLAR_ANGLE = Math.asin(POLAR_CAP_RADIUS / GLOBE_RADIUS);
+  const POLAR_Y = Math.cos(POLAR_ANGLE) * GLOBE_RADIUS;
+  const numMeridians = 24;
+  const meridianGeo = new THREE.TorusGeometry(GLOBE_RADIUS, 0.022, 8, 44, Math.PI - POLAR_ANGLE * 2);
   for (let i = 0; i < numMeridians; i++) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(GLOBE_RADIUS, 0.036, 10, 64), brassMat);
-    ring.rotation.y = (i / numMeridians) * Math.PI;
-    ring.castShadow = true;
-    globeGroup.add(ring);
+    const rib = new THREE.Mesh(meridianGeo, chromeMat);
+    rib.rotation.y = (i / numMeridians) * Math.PI * 2;
+    rib.rotation.z = -Math.PI / 2 + POLAR_ANGLE;
+    rib.castShadow = true;
+    globeGroup.add(rib);
   }
-  [-0.55, 0, 0.55].forEach(f => {
-    const r = Math.sqrt(Math.max(0.01, 1 - f * f)) * GLOBE_RADIUS;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.038, 10, 64), brassMat);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = f * GLOBE_RADIUS;
-    ring.castShadow = true;
-    globeGroup.add(ring);
-  });
 
-  const glassShell = new THREE.Mesh(
-    new THREE.SphereGeometry(GLOBE_RADIUS - 0.03, 36, 36),
-    new THREE.MeshPhysicalMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.06,
-      roughness: 0.08,
-      metalness: 0.05,
-      clearcoat: 1.0,
-      depthWrite: false,
-    })
-  );
-  globeGroup.add(glassShell);
+  const equatorRing = new THREE.Mesh(new THREE.TorusGeometry(GLOBE_RADIUS + 0.02, 0.072, 12, 72), chromeMat);
+  equatorRing.rotation.x = Math.PI / 2;
+  equatorRing.castShadow = true;
+  globeGroup.add(equatorRing);
 
+  const topCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.62, POLAR_CAP_RADIUS + 0.10, 0.09, 32), chromeMat);
+  topCollar.position.y = POLAR_Y - 0.01;
+  topCollar.castShadow = true;
+  globeGroup.add(topCollar);
+
+  const topBlackCap = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.50, 0.18, 32), blackCapMat);
+  topBlackCap.position.y = POLAR_Y + 0.11;
+  topBlackCap.castShadow = true;
+  globeGroup.add(topBlackCap);
+
+  const bottomCollar = new THREE.Mesh(new THREE.CylinderGeometry(POLAR_CAP_RADIUS + 0.06, 0.48, 0.07, 32), chromeMat);
+  bottomCollar.position.y = -POLAR_Y + 0.01;
+  bottomCollar.castShadow = true;
+  globeGroup.add(bottomCollar);
+
+  // Manivela simples de arame cromado dobrado (lado direito)
   crankGroup = new THREE.Group();
-  crankGroup.position.set(3.3, GLOBE_CENTER.y, 0);
-  const crankArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.35, 0.14), brassMat);
-  crankArm.position.set(0.08, 0.65, 0);
+  crankGroup.position.set(3.52, GLOBE_CENTER.y, 0);
+  const crankArm = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.92, 12), chromeMat);
+  crankArm.position.set(0.0, 0.44, 0);
   crankGroup.add(crankArm);
-  const crankHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.72, 16), darkWoodMat);
+  const crankHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.56, 14), brushedSteelMat);
   crankHandle.rotation.z = Math.PI / 2;
-  crankHandle.position.set(0.42, 1.25, 0);
+  crankHandle.position.set(0.28, 0.88, 0);
   crankGroup.add(crankHandle);
   scene.add(crankGroup);
 
-  // Calha
+  // Calha curva metálica e bocal cilíndrico cromado inferior com alavanca
   chuteCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, GLOBE_CENTER.y - GLOBE_RADIUS + 0.15, 0.55),
-    new THREE.Vector3(0, -0.15, 1.85),
+    new THREE.Vector3(0, GLOBE_CENTER.y - GLOBE_RADIUS - 0.08, 0.46),
+    new THREE.Vector3(0, -0.25, 1.85),
     new THREE.Vector3(0, -0.78, 2.95),
     new THREE.Vector3(0, -0.96, 3.65),
   ]);
 
-  const hatchRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.055, 12, 32), chromeMat);
-  hatchRing.position.copy(GLOBE_CENTER).add(HATCH_LOCAL_POS);
-  hatchRing.rotation.x = Math.PI / 2 - 0.15;
+  const spoutNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.34, 0.44, 28, 1, true), chromeMat);
+  spoutNeck.position.set(0, GLOBE_CENTER.y - GLOBE_RADIUS - 0.28, 0.42);
+  spoutNeck.castShadow = true;
+  scene.add(spoutNeck);
+
+  const hatchRing = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.045, 12, 32), chromeMat);
+  hatchRing.position.set(0, GLOBE_CENTER.y - GLOBE_RADIUS - 0.07, 0.42);
+  hatchRing.rotation.x = Math.PI / 2 - 0.12;
   scene.add(hatchRing);
 
   hatchPivot = new THREE.Group();
-  hatchPivot.position.set(
-    GLOBE_CENTER.x,
-    GLOBE_CENTER.y + HATCH_LOCAL_POS.y,
-    GLOBE_CENTER.z + HATCH_LOCAL_POS.z - 0.42
-  );
-  const hatchDoor = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.40, 0.05, 24), brassMat);
-  hatchDoor.position.set(0, 0, 0.42);
+  hatchPivot.position.set(0, GLOBE_CENTER.y - GLOBE_RADIUS - 0.48, 0.04);
+  const hatchDoor = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.05, 24), brushedSteelMat);
+  hatchDoor.position.set(0, 0, 0.38);
   hatchDoor.castShadow = true;
   hatchPivot.add(hatchDoor);
+  const latchLever = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.36), chromeMat);
+  latchLever.position.set(-0.42, 0.12, 0.26);
+  latchLever.rotation.x = -0.35;
+  hatchPivot.add(latchLever);
   scene.add(hatchPivot);
 
   const chuteTube = new THREE.Mesh(
-    new THREE.TubeGeometry(chuteCurve, 28, 0.34, 12, false),
+    new THREE.TubeGeometry(chuteCurve, 28, 0.33, 12, false),
     new THREE.MeshStandardMaterial({
-      color: 0xcbd5e1,
-      metalness: 0.85,
-      roughness: 0.25,
+      color: 0xdbe4ee,
+      metalness: 0.72,
+      roughness: 0.22,
       transparent: true,
-      opacity: 0.58,
+      opacity: 0.34,
     })
   );
   chuteTube.castShadow = true;
   scene.add(chuteTube);
 
-  // Bandeja
+  // Bandeja coletora preta com borda cromada (mantém a fila deslizante de 4 bolas)
   const trayGroup = new THREE.Group();
   trayGroup.position.set(0, -1.16, 3.85);
-  const trayFrame = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 1.25), brassMat);
+  const trayFrame = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.20, 1.24), chromeMat);
   trayFrame.castShadow = true;
   trayFrame.receiveShadow = true;
   trayGroup.add(trayFrame);
-  const trayVelvet = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.08, 1.02), velvetRedMat);
-  trayVelvet.position.y = 0.09;
-  trayVelvet.receiveShadow = true;
-  trayGroup.add(trayVelvet);
+  const trayBed = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.10, 1.02), blackCapMat);
+  trayBed.position.y = 0.08;
+  trayBed.receiveShadow = true;
+  trayGroup.add(trayBed);
   scene.add(trayGroup);
 
   // 75 bolinhas com textura
@@ -615,6 +690,9 @@ function initScene() {
       chuteT: 0,
       chuteSpeed: 0,
       trayBounceTime: 0,
+      trayShiftT: 1,
+      trayFromX: 0,
+      trayToX: 0,
       localPos,
       vel,
       angVel,
@@ -634,18 +712,11 @@ function initScene() {
   threeReady = true;
 }
 
-function placeBallInTray(ball, index, startBounce = false) {
-  if (activeChuteBall === ball) activeChuteBall = null;
-  ball.inGlobe = false;
-  ball.onChute = false;
-  ball.inTray = true;
-  ball.chuteT = 0;
-  ball.chuteSpeed = 0;
-  if (startBounce) ball.trayBounceTime = 0.001;
-  const slot = (Math.max(0, index) % 4) - 1.5;
-  ball.mesh.position.set(slot * 0.56, -0.82, 3.85);
-  ball.quat.identity();
-  ball.mesh.quaternion.copy(ball.quat);
+const TRAY_CAPACITY = 4;
+const TRAY_SLOT_SPACING = 0.56;
+
+function getTraySlotX(slotIndex) {
+  return (slotIndex - (TRAY_CAPACITY - 1) / 2) * TRAY_SLOT_SPACING;
 }
 
 function returnBallToGlobe(ball) {
@@ -656,59 +727,92 @@ function returnBallToGlobe(ball) {
   ball.chuteT = 0;
   ball.chuteSpeed = 0;
   ball.trayBounceTime = 0;
+  ball.trayShiftT = 1;
+  ball.mesh.visible = true;
   ball.vel.set(0, 0, 0);
   ball.angVel.set(0, 0, 0);
   ball.mesh.position.copy(GLOBE_CENTER).add(ball.localPos);
   ball.mesh.quaternion.copy(ball.quat);
 }
 
-function syncBallsFromState(state, drawn, drawnSet) {
-  const indexByNum = new Map();
-  drawn.forEach((num, idx) => indexByNum.set(num, idx));
+// Mantém na bandeja apenas as últimas TRAY_CAPACITY bolas sorteadas.
+function layoutTrayBalls(drawn, { animate = false, snapNumber = null } = {}) {
+  const recent = drawn.slice(-TRAY_CAPACITY);
+  const recentSet = new Set(recent);
+  const drawnSet = new Set(drawn);
 
-  // 1. Bolas sorteadas ficam na bandeja; as demais ficam no globo.
   for (const ball of balls) {
-    if (drawnSet.has(ball.number)) {
-      const idx = indexByNum.get(ball.number);
-      if (!ball.inTray) {
-        placeBallInTray(ball, idx, true);
-      } else {
-        if (activeChuteBall === ball) activeChuteBall = null;
-        ball.inGlobe = false;
-        ball.onChute = false;
-        ball.inTray = true;
-        const slot = (Math.max(0, idx) % 4) - 1.5;
-        ball.mesh.position.x = slot * 0.56;
-        ball.mesh.position.z = 3.85;
-        if (ball.trayBounceTime === 0) ball.mesh.position.y = -0.82;
-        ball.quat.identity();
-        ball.mesh.quaternion.copy(ball.quat);
+    if (drawnSet.has(ball.number) && !recentSet.has(ball.number)) {
+      if (activeChuteBall === ball) activeChuteBall = null;
+      if (ball.inTray) {
+        ball.mesh.visible = false;
+        ball.trayShiftT = 1;
       }
-    } else if (activeChuteBall === ball) {
-      // Mantém a animação local da calha; a reconciliação vem abaixo.
-    } else if (!ball.inGlobe) {
-      returnBallToGlobe(ball);
     }
+  }
+
+  recent.forEach((num, idx) => {
+    const ball = balls.find(b => b.number === num);
+    if (!ball) return;
+    const wasVisible = ball.inTray && ball.mesh.visible;
+    const wasChute = ball.onChute;
+    if (activeChuteBall === ball) activeChuteBall = null;
+    const targetX = getTraySlotX(idx);
+
+    ball.inGlobe = false;
+    ball.onChute = false;
+    ball.inTray = true;
+    ball.chuteT = 0;
+    ball.chuteSpeed = 0;
+    if (wasChute) ball.trayBounceTime = 0.001;
+    ball.mesh.visible = true;
+    ball.mesh.position.z = 3.85;
+    if (ball.trayBounceTime === 0) ball.mesh.position.y = -0.82;
+
+    if (!animate || !wasVisible || snapNumber === ball.number) {
+      ball.mesh.position.x = targetX;
+      ball.trayShiftT = 1;
+    } else if (Math.abs(ball.mesh.position.x - targetX) > 0.0005) {
+      ball.trayFromX = ball.mesh.position.x;
+      ball.trayToX = targetX;
+      ball.trayShiftT = 0;
+    } else {
+      ball.mesh.position.x = targetX;
+      ball.trayShiftT = 1;
+    }
+
+    ball.quat.identity();
+    ball.mesh.quaternion.copy(ball.quat);
+  });
+}
+
+function syncBallsFromState(state, drawn, drawnSet) {
+  // 1. Bolas que saíram da bandeja/calha e voltaram ao globo (desfazer/reiniciar).
+  for (const ball of balls) {
+    if (drawnSet.has(ball.number)) continue;
+    if (activeChuteBall === ball) continue;
+    if (!ball.inGlobe) returnBallToGlobe(ball);
   }
 
   // 2. Reconcilia a bola que está na calha na janela principal.
   const mainChuteNum = Number.isInteger(state.activeChuteNumber) ? state.activeChuteNumber : null;
-  if (mainChuteNum == null) {
-    if (activeChuteBall && !drawnSet.has(activeChuteBall.number)) {
+  if (activeChuteBall && (drawnSet.has(activeChuteBall.number) || mainChuteNum !== activeChuteBall.number)) {
+    if (!drawnSet.has(activeChuteBall.number) && mainChuteNum !== activeChuteBall.number) {
       returnBallToGlobe(activeChuteBall);
     }
+    activeChuteBall = null;
+  }
+  if (mainChuteNum == null) {
     activeChuteBall = null;
   } else if (!drawnSet.has(mainChuteNum)) {
     const ball = balls.find(b => b.number === mainChuteNum);
     if (ball) {
       if (activeChuteBall !== ball) {
-        if (activeChuteBall && activeChuteBall !== ball && !drawnSet.has(activeChuteBall.number)) {
-          returnBallToGlobe(activeChuteBall);
-        }
         ball.inGlobe = false;
         ball.onChute = true;
         ball.inTray = false;
         ball.trayBounceTime = 0;
+        ball.mesh.visible = true;
         ball.chuteT = typeof state.activeChuteT === 'number'
           ? Math.max(0, Math.min(0.99, state.activeChuteT))
           : 0;
@@ -717,6 +821,9 @@ function syncBallsFromState(state, drawn, drawnSet) {
       activeChuteBall = ball;
     }
   }
+
+  // 3. Mantém na bandeja apenas as últimas 4 bolas sorteadas, com animação de fila.
+  layoutTrayBalls(drawn, { animate: true });
 }
 
 function applyProjectorState(state) {
@@ -734,6 +841,16 @@ function applyProjectorState(state) {
   gameState.drawn = drawn;
   gameState.drawnSet = seen;
 
+  if (typeof state.spinSpeed === 'number' && Number.isFinite(state.spinSpeed)) {
+    globeSettings.spinSpeed = Math.min(2.0, Math.max(0.5, state.spinSpeed));
+  }
+  if (state.spinDir === -1 || state.spinDir === 1) {
+    globeSettings.spinDir = state.spinDir;
+  }
+  if (VALID_BALL_WEIGHTS.includes(state.ballWeight)) {
+    globeSettings.ballWeight = state.ballWeight;
+  }
+
   if (threeReady) {
     syncBallsFromState(state, drawn, seen);
 
@@ -741,11 +858,12 @@ function applyProjectorState(state) {
     if (newHatchOpen && !hatchOpen) hatchOpenTime = 0;
     hatchOpen = newHatchOpen;
 
-    if (state.freeSpinning) targetAngularVel = 5.6;
-    else if (state.activeChuteNumber != null) targetAngularVel = 0.22;
-    else if (state.hatchOpen) targetAngularVel = 1.45;
-    else if (state.isAnimating) targetAngularVel = 6.0;
-    else targetAngularVel = 0.22;
+    if (state.freeSpinning) spinPhase = 'free';
+    else if (state.activeChuteNumber != null) spinPhase = 'idle';
+    else if (state.hatchOpen) spinPhase = 'hatch';
+    else if (state.isAnimating) spinPhase = 'draw';
+    else spinPhase = 'idle';
+    applySpinTargetFromPhase();
   }
 
   const revealNum = Number.isInteger(state.revealNumber) ? state.revealNumber : null;
@@ -756,8 +874,13 @@ function applyProjectorState(state) {
 }
 
 function stepSinglePhysicsSubstep(subDt, activeBalls) {
-  // Inércia pesada do tambor de latão carregado de bolinhas
-  const inertiaRate = Math.abs(targetAngularVel) > Math.abs(globeAngularVel) ? 1.85 : 0.85;
+  const preset = getWeightPreset();
+  const maxWallSpeed = preset.maxWallTangentialRatio * Math.sqrt(Math.abs(preset.gravity) * PHYS_INNER_R);
+  const effectiveWallOmega = Math.max(-maxWallSpeed / PHYS_INNER_R, Math.min(maxWallSpeed / PHYS_INNER_R, globeAngularVel));
+  const isSpinningFast = Math.abs(globeAngularVel) > 0.75;
+
+  // Inércia suave da gaiola cromada carregada de bolinhas
+  const inertiaRate = Math.abs(targetAngularVel) > Math.abs(globeAngularVel) ? 2.1 : 0.95;
   globeAngularVel += (targetAngularVel - globeAngularVel) * Math.min(1, subDt * inertiaRate);
   globeGroup.rotation.x += globeAngularVel * subDt;
   crankGroup.rotation.x += globeAngularVel * subDt;
@@ -772,14 +895,23 @@ function stepSinglePhysicsSubstep(subDt, activeBalls) {
 
   const globeRotX = globeGroup.rotation.x;
 
-  // 1. Integração de gravidade, arrasto e funil da portinhola
+  // 1. Integração de gravidade, arrasto, queda anti-centrífuga e funil da portinhola
   for (let i = 0; i < activeBalls.length; i++) {
     const b = activeBalls[i];
     if (!b.inGlobe) continue;
 
-    b.vel.y += PHYS_GRAVITY * subDt;
+    b.vel.y += preset.gravity * subDt;
 
-    // Funil suave após 3s aberta, igual à janela principal
+    if (isSpinningFast && b.localPos.y > 0.28) {
+      const rYZ = Math.hypot(b.localPos.y, b.localPos.z);
+      if (rYZ > PHYS_INNER_R * 0.72) {
+        const release = preset.tumbleImpulse * (0.55 + Math.min(1.0, b.localPos.y / PHYS_INNER_R));
+        b.vel.y -= release * 1.45 * subDt;
+        b.vel.z -= (b.localPos.z / rYZ) * release * 1.15 * subDt;
+        b.vel.x += Math.sin(b.number * 2.17 + globeRotX * 3.1) * release * 0.9 * subDt;
+      }
+    }
+
     if (hatchOpen && hatchOpenTime > 3.0) {
       const toHatchX = HATCH_LOCAL_POS.x - b.localPos.x;
       const toHatchY = HATCH_LOCAL_POS.y - b.localPos.y;
@@ -791,8 +923,8 @@ function stepSinglePhysicsSubstep(subDt, activeBalls) {
       b.vel.z += (toHatchZ / distToHatch) * pull * subDt;
     }
 
-    b.vel.multiplyScalar(PHYS_AIR_DRAG);
-    b.angVel.multiplyScalar(PHYS_ROLLING_DRAG);
+    b.vel.multiplyScalar(preset.airDrag);
+    b.angVel.multiplyScalar(preset.rollingDrag);
     b.localPos.addScaledVector(b.vel, subDt);
   }
 
@@ -822,12 +954,12 @@ function stepSinglePhysicsSubstep(subDt, activeBalls) {
             b.localPos.y += _vBaffleNormal.y * sign * push;
             b.localPos.z += _vBaffleNormal.z * sign * push;
 
-            _vWallVel.set(0, -globeAngularVel * b.localPos.z, globeAngularVel * b.localPos.y);
+            _vWallVel.set(0, -effectiveWallOmega * b.localPos.z, effectiveWallOmega * b.localPos.y);
             _vRelVel.copy(b.vel).sub(_vWallVel);
 
             const vn = _vRelVel.y * (_vBaffleNormal.y * sign) + _vRelVel.z * (_vBaffleNormal.z * sign);
             if (vn < 0) {
-              const jn = -(1 + PHYS_RESTITUTION_WALL) * vn;
+              const jn = -(1 + preset.restitutionWall) * vn;
               b.vel.y += _vBaffleNormal.y * sign * jn;
               b.vel.z += _vBaffleNormal.z * sign * jn;
 
@@ -835,7 +967,7 @@ function stepSinglePhysicsSubstep(subDt, activeBalls) {
               const vtLen = _vTangent.length();
               if (vtLen > 0.001) {
                 _vTangent.divideScalar(vtLen);
-                const jt = Math.min(vtLen * 0.55, jn * PHYS_FRICTION_WALL);
+                const jt = Math.min(vtLen * 0.40, jn * preset.frictionWall);
                 b.vel.addScaledVector(_vTangent, -jt);
                 _vCross.crossVectors(_vBaffleNormal, _vTangent).multiplyScalar(sign * jt * PHYS_INV_BALL_R * 0.85);
                 b.angVel.add(_vCross);
@@ -850,19 +982,19 @@ function stepSinglePhysicsSubstep(subDt, activeBalls) {
         _vNormal.copy(b.localPos).divideScalar(dist);
         b.localPos.copy(_vNormal).multiplyScalar(PHYS_INNER_R);
 
-        _vWallVel.set(0, -globeAngularVel * b.localPos.z, globeAngularVel * b.localPos.y);
+        _vWallVel.set(0, -effectiveWallOmega * b.localPos.z, effectiveWallOmega * b.localPos.y);
         _vRelVel.copy(b.vel).sub(_vWallVel);
 
         const vn = _vRelVel.dot(_vNormal);
         if (vn > 0) {
-          const jn = -(1 + PHYS_RESTITUTION_WALL) * vn;
+          const jn = -(1 + preset.restitutionWall) * vn;
           b.vel.addScaledVector(_vNormal, jn);
 
           _vTangent.copy(_vRelVel).addScaledVector(_vNormal, -vn);
           const vtLen = _vTangent.length();
           if (vtLen > 0.001) {
             _vTangent.divideScalar(vtLen);
-            const jt = Math.min(vtLen * 0.55, Math.abs(jn) * PHYS_FRICTION_WALL);
+            const jt = Math.min(vtLen * 0.35, Math.abs(jn) * preset.frictionWall);
             b.vel.addScaledVector(_vTangent, -jt);
             _vCross.crossVectors(_vNormal, _vTangent).multiplyScalar(-jt * PHYS_INV_BALL_R * 0.9);
             b.angVel.add(_vCross);
@@ -927,7 +1059,7 @@ function stepSinglePhysicsSubstep(subDt, activeBalls) {
                     const relNormal = rvx * nx2 + rvy * ny2 + rvz * nz2;
 
                     if (relNormal < 0) {
-                      const jn = -(1 + PHYS_RESTITUTION_BALL) * relNormal * 0.5;
+                      const jn = -(1 + preset.restitutionBall) * relNormal * 0.5;
                       a.vel.x -= jn * nx2;
                       a.vel.y -= jn * ny2;
                       a.vel.z -= jn * nz2;
@@ -941,7 +1073,7 @@ function stepSinglePhysicsSubstep(subDt, activeBalls) {
                       const vtLen = _vTangent.length();
                       if (vtLen > 0.001) {
                         _vTangent.divideScalar(vtLen);
-                        const jt = Math.min(vtLen * 0.4, jn * PHYS_FRICTION_BALL);
+                        const jt = Math.min(vtLen * 0.35, jn * preset.frictionBall);
                         a.vel.addScaledVector(_vTangent, jt * 0.5);
                         b.vel.addScaledVector(_vTangent, -jt * 0.5);
 
@@ -1005,15 +1137,14 @@ function stepPhysics(dt) {
       finished.onChute = false;
       finished.inTray = true;
       finished.trayBounceTime = 0.001;
-
-      const idx = gameState.drawnSet.has(finished.number)
-        ? gameState.drawn.indexOf(finished.number)
-        : gameState.drawn.length;
-      const slot = (Math.max(0, idx) % 4) - 1.5;
-      finished.mesh.position.set(slot * 0.56, -0.82, 3.85);
+      finished.mesh.position.set(getTraySlotX(TRAY_CAPACITY - 1), -0.82, 3.85);
       finished.quat.identity();
       finished.mesh.quaternion.copy(finished.quat);
       activeChuteBall = null;
+      const prospective = gameState.drawnSet.has(finished.number)
+        ? gameState.drawn
+        : [...gameState.drawn, finished.number];
+      layoutTrayBalls(prospective, { animate: true, snapNumber: finished.number });
     } else {
       const pos = chuteCurve.getPointAt(activeChuteBall.chuteT);
       activeChuteBall.mesh.position.copy(pos);
@@ -1037,6 +1168,17 @@ function stepPhysics(dt) {
         b.mesh.position.y = -0.82;
         b.trayBounceTime = 0;
       }
+    }
+  }
+
+  // Desliza as bolas que continuam visíveis na fila da bandeja
+  for (let i = 0; i < balls.length; i++) {
+    const b = balls[i];
+    if (b.inTray && b.trayShiftT < 1) {
+      b.trayShiftT = Math.min(1, b.trayShiftT + dt / 0.22);
+      const eased = 1 - Math.pow(1 - b.trayShiftT, 3);
+      b.mesh.position.x = b.trayFromX + (b.trayToX - b.trayFromX) * eased;
+      if (b.trayShiftT >= 1) b.mesh.position.x = b.trayToX;
     }
   }
 }
@@ -1108,15 +1250,30 @@ syncBus.onMessage((message) => {
       applyProjectorState(message.state);
       break;
 
+    case 'settings':
+      if (typeof message.spinSpeed === 'number' && Number.isFinite(message.spinSpeed)) {
+        globeSettings.spinSpeed = Math.min(2.0, Math.max(0.5, message.spinSpeed));
+      }
+      if (message.spinDir === -1 || message.spinDir === 1) {
+        globeSettings.spinDir = message.spinDir;
+      }
+      if (VALID_BALL_WEIGHTS.includes(message.ballWeight)) {
+        globeSettings.ballWeight = message.ballWeight;
+      }
+      if (threeReady) applySpinTargetFromPhase();
+      break;
+
     case 'drawStart':
       if (threeReady) {
-        targetAngularVel = 6.0;
+        const preset = getWeightPreset();
+        spinPhase = 'draw';
+        applySpinTargetFromPhase();
         hatchOpen = false;
         for (const b of balls) {
           if (b.inGlobe) {
-            b.vel.x += (Math.random() - 0.5) * 2.6;
-            b.vel.y += Math.random() * 2.0;
-            b.vel.z += (Math.random() - 0.5) * 2.6;
+            b.vel.x += (Math.random() - 0.5) * (preset.spinBoost * 1.1);
+            b.vel.y += Math.random() * (preset.spinBoost * 0.85);
+            b.vel.z += (Math.random() - 0.5) * (preset.spinBoost * 1.1);
           }
         }
       }
@@ -1124,20 +1281,25 @@ syncBus.onMessage((message) => {
 
     case 'spinStart':
       if (threeReady) {
-        targetAngularVel = 5.6;
+        const preset = getWeightPreset();
+        spinPhase = 'free';
+        applySpinTargetFromPhase();
         hatchOpen = false;
         for (const b of balls) {
           if (b.inGlobe) {
-            b.vel.x += (Math.random() - 0.5) * 2.4;
-            b.vel.y += Math.random() * 1.8;
-            b.vel.z += (Math.random() - 0.5) * 2.4;
+            b.vel.x += (Math.random() - 0.5) * preset.spinBoost;
+            b.vel.y += Math.random() * (preset.spinBoost * 0.78);
+            b.vel.z += (Math.random() - 0.5) * preset.spinBoost;
           }
         }
       }
       break;
 
     case 'spinEnd':
-      if (threeReady) targetAngularVel = 0.22;
+      if (threeReady) {
+        spinPhase = 'idle';
+        applySpinTargetFromPhase();
+      }
       break;
 
     case 'hatch':
@@ -1145,7 +1307,8 @@ syncBus.onMessage((message) => {
         hatchOpen = !!message.open;
         if (hatchOpen) {
           hatchOpenTime = 0;
-          targetAngularVel = 1.45;
+          spinPhase = 'hatch';
+          applySpinTargetFromPhase();
         }
       }
       break;
@@ -1153,7 +1316,8 @@ syncBus.onMessage((message) => {
     case 'ballExit':
       if (threeReady && Number.isInteger(message.number)) {
         hatchOpen = false;
-        targetAngularVel = 0.22;
+        spinPhase = 'idle';
+        applySpinTargetFromPhase();
         const ball = balls.find(b => b.number === message.number);
         if (ball && !gameState.drawnSet.has(ball.number)) {
           if (activeChuteBall && activeChuteBall !== ball) {
@@ -1166,6 +1330,8 @@ syncBus.onMessage((message) => {
           ball.chuteT = 0;
           ball.chuteSpeed = typeof message.speed === 'number' ? message.speed : 0.32;
           ball.trayBounceTime = 0;
+          ball.trayShiftT = 1;
+          ball.mesh.visible = true;
           ball.mesh.position.copy(chuteCurve.getPointAt(0));
           activeChuteBall = ball;
         }

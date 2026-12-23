@@ -218,6 +218,12 @@
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(251, 191, 36, 0.6); }
 
+    /* Grade 1–75 desktop ocupa exatamente a altura disponível (16 linhas iguais) */
+    #board-grid {
+      grid-template-rows: repeat(16, minmax(0, 1fr));
+      grid-auto-rows: minmax(0, 1fr);
+    }
+
     /* Estilos específicos de impressão A4 para Cartelas */
     @media print {
       body {
@@ -357,13 +363,13 @@
     </div>
 
     <!-- PAINEL LATERAL WIDESCREEN (DIREITA) / INFERIOR (MOBILE) -->
-    <aside class="glass-panel w-[380px] xl:w-[440px] 2xl:w-[490px] h-full flex flex-col p-4 xl:p-5 gap-3 shrink-0 z-20 overflow-y-auto smooth-scroll">
+    <aside class="glass-panel w-[380px] xl:w-[440px] 2xl:w-[490px] h-full flex flex-col p-3 xl:p-3.5 gap-2 shrink-0 z-20 overflow-y-auto smooth-scroll">
 
       <!-- 1. ÚLTIMA BOLA + ÚLTIMAS 5 -->
-      <div class="glass-card rounded-2xl p-2.5 sm:p-3.5 flex items-center gap-3 sm:gap-4">
+      <div class="glass-card rounded-2xl p-2.5 sm:p-3 flex items-center gap-3">
         <div class="flex flex-col items-center shrink-0">
-          <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-amber-300/90 mb-0.5 sm:mb-1">Última Bola</span>
-          <div id="hud-last-ball" class="bingo-ball-badge w-16 h-16 sm:w-24 sm:h-24 xl:w-28 xl:h-28 transition-all duration-300" style="background: #334155;">
+          <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-amber-300/90 mb-0.5">Última Bola</span>
+          <div id="hud-last-ball" class="bingo-ball-badge w-16 h-16 sm:w-20 sm:h-20 xl:w-24 xl:h-24 transition-all duration-300" style="background: #334155;">
             <span id="hud-last-letter" class="text-sm sm:text-xl xl:text-2xl font-black leading-none text-slate-400">-</span>
             <span id="hud-last-number" class="text-2xl sm:text-4xl xl:text-5xl font-black leading-none text-slate-800">--</span>
           </div>
@@ -385,17 +391,17 @@
       </div>
 
       <!-- 2. CONTROLES PRINCIPAIS -->
-      <div class="flex flex-col gap-2">
-        <div class="grid grid-cols-5 gap-2">
-          <button id="btn-draw" class="btn-primary-gold col-span-3 py-3 sm:py-3.5 px-2 rounded-2xl text-slate-950 font-black text-sm sm:text-base tracking-wide uppercase flex items-center justify-center gap-2 cursor-pointer">
-            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <div class="flex flex-col gap-1.5">
+        <div class="grid grid-cols-5 gap-1.5">
+          <button id="btn-draw" class="btn-primary-gold col-span-3 py-2.5 px-2 rounded-2xl text-slate-950 font-black text-sm tracking-wide uppercase flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
             </svg>
             <span id="btn-draw-text" class="truncate">Sortear Bola</span>
           </button>
 
           <button id="btn-spin-only" title="Girar o globo para misturar sem sortear (Tecla G)"
-            class="btn-spin-brass col-span-2 py-3 sm:py-3.5 px-2 rounded-2xl text-amber-300 font-extrabold text-xs sm:text-sm tracking-wide uppercase flex items-center justify-center gap-1.5 cursor-pointer">
+            class="btn-spin-brass col-span-2 py-2.5 px-2 rounded-2xl text-amber-300 font-extrabold text-xs sm:text-sm tracking-wide uppercase flex items-center justify-center gap-1.5 cursor-pointer">
             <svg id="icon-spin-only" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
             </svg>
@@ -430,12 +436,50 @@
         </div>
 
         <button id="btn-open-projector" title="Abrir janela dedicada do projetor (Tecla P)" aria-label="Abrir janela do projetor (Tecla P)"
-          class="w-full py-2.5 px-3 rounded-xl bg-sky-600/85 hover:bg-sky-500 border border-sky-400/35 text-xs font-extrabold text-white flex items-center justify-center gap-2 transition cursor-pointer">
+          class="w-full py-2 px-3 rounded-xl bg-sky-600/85 hover:bg-sky-500 border border-sky-400/35 text-xs font-extrabold text-white flex items-center justify-center gap-2 transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
           </svg>
           Abrir Projetor
         </button>
+
+        <!-- Ajustes do Globo (Velocidade, Sentido e Peso das Bolas) -->
+        <div class="glass-card rounded-xl px-2.5 py-2 flex flex-col gap-1.5">
+          <div class="flex items-center gap-2">
+            <label for="range-spin-speed" class="text-[10px] font-bold uppercase tracking-wider text-slate-300 shrink-0">Velocidade</label>
+            <input id="range-spin-speed" type="range" min="0.5" max="2.0" step="0.1" value="1.0"
+              class="flex-1 min-w-0 h-1.5 accent-amber-400 cursor-pointer" />
+            <span id="label-spin-speed" class="text-[10px] font-extrabold text-amber-300 tabular-nums w-8 text-right shrink-0">1.0×</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <div class="flex items-center gap-1" role="group" aria-label="Sentido do giro">
+              <button type="button" data-spin-dir="1" aria-pressed="true"
+                class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-amber-500/25 border-amber-400/60 text-amber-200">
+                ↻ Horário
+              </button>
+              <button type="button" data-spin-dir="-1" aria-pressed="false"
+                class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                ↺ Anti
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1" role="group" aria-label="Peso das bolas">
+              <button type="button" data-ball-weight="leves" aria-pressed="false"
+                class="flex-1 py-1 px-1 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                Leves
+              </button>
+              <button type="button" data-ball-weight="normal" aria-pressed="true"
+                class="flex-1 py-1 px-1 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-amber-500/25 border-amber-400/60 text-amber-200">
+                Normal
+              </button>
+              <button type="button" data-ball-weight="pesadas" aria-pressed="false"
+                class="flex-1 py-1 px-1 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                Pesadas
+              </button>
+            </div>
+          </div>
+        </div>
 
         <!-- Botão Mobile para abrir a Grade 1–75 em Drawer (Bottom Sheet) -->
         <button id="btn-open-board-drawer"
@@ -448,13 +492,13 @@
       </div>
 
       <!-- 3. PAINEL COMPLETO 75 BOLAS (B-I-N-G-O) — Visível no Desktop/Projetor -->
-      <div class="desktop-board-wrapper glass-card rounded-2xl p-3 flex-1 flex flex-col min-h-0">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Painel Geral (1–75)</span>
+      <div class="desktop-board-wrapper glass-card rounded-2xl p-2.5 flex-1 flex flex-col min-h-0">
+        <div class="flex items-center justify-between mb-1.5 shrink-0">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-300">Painel Geral (1–75)</span>
           <span id="status-badge" aria-live="polite" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Pronto</span>
         </div>
 
-        <div id="board-grid" class="grid grid-cols-5 gap-1.5 flex-1 content-start">
+        <div id="board-grid" class="grid grid-cols-5 gap-1 flex-1 min-h-0">
           <!-- Gerado via JavaScript -->
         </div>
       </div>
@@ -604,6 +648,9 @@
       soundEnabled: true,
       cards: [],
       winMode: 'linha',
+      spinSpeed: 1.0,
+      spinDir: 1,
+      ballWeight: 'normal',
       nextCardSeq: 1,
       revealTimeout: null,
       hatchTimeout: null,
@@ -612,6 +659,58 @@
 
     const STORAGE_KEY = 'bingo75_cards_v1';
     const VALID_WIN_MODES = ['linha', 'cheia'];
+    const VALID_BALL_WEIGHTS = ['leves', 'normal', 'pesadas'];
+    const WEIGHT_PRESETS = {
+      leves: {
+        gravity: -14.5,
+        restitutionWall: 0.44,
+        restitutionBall: 0.48,
+        frictionWall: 0.20,
+        frictionBall: 0.20,
+        airDrag: 0.9993,
+        rollingDrag: 0.994,
+        maxWallTangentialRatio: 0.55,
+        tumbleImpulse: 2.3,
+        spinBoost: 3.0,
+      },
+      normal: {
+        gravity: -21.0,
+        restitutionWall: 0.30,
+        restitutionBall: 0.34,
+        frictionWall: 0.16,
+        frictionBall: 0.24,
+        airDrag: 0.9990,
+        rollingDrag: 0.990,
+        maxWallTangentialRatio: 0.48,
+        tumbleImpulse: 1.65,
+        spinBoost: 2.3,
+      },
+      pesadas: {
+        gravity: -30.0,
+        restitutionWall: 0.18,
+        restitutionBall: 0.22,
+        frictionWall: 0.14,
+        frictionBall: 0.28,
+        airDrag: 0.9985,
+        rollingDrag: 0.985,
+        maxWallTangentialRatio: 0.42,
+        tumbleImpulse: 1.0,
+        spinBoost: 1.6,
+      },
+    };
+    const BASE_IDLE_SPEED = 0.18;
+    const BASE_SPIN_SPEED = 2.4;
+    const BASE_DRAW_SPEED = 2.6;
+    const BASE_HATCH_SPEED = 1.15;
+
+    function getWeightPreset() {
+      return WEIGHT_PRESETS[state.ballWeight] || WEIGHT_PRESETS.normal;
+    }
+
+    function getTargetSpinVel(baseSpeed) {
+      return state.spinDir * baseSpeed * state.spinSpeed;
+    }
+
     const CARD_ID_PATTERN = /^#\d{1,10}$/;
 
     function escapeHtml(value) {
@@ -718,6 +817,10 @@
         state.drawn = sanitizeDrawn(parsed.drawn);
         state.drawnSet = new Set(state.drawn);
         state.winMode = VALID_WIN_MODES.includes(parsed.winMode) ? parsed.winMode : 'linha';
+        const parsedSpeed = Number(parsed.spinSpeed);
+        state.spinSpeed = Number.isFinite(parsedSpeed) ? Math.min(2.0, Math.max(0.5, Math.round(parsedSpeed * 10) / 10)) : 1.0;
+        state.spinDir = parsed.spinDir === -1 ? -1 : 1;
+        state.ballWeight = VALID_BALL_WEIGHTS.includes(parsed.ballWeight) ? parsed.ballWeight : 'normal';
       } catch (e) {
         console.warn('Erro ao carregar cartelas:', e);
       }
@@ -730,6 +833,9 @@
           nextCardSeq: state.nextCardSeq,
           drawn: state.drawn,
           winMode: state.winMode,
+          spinSpeed: state.spinSpeed,
+          spinDir: state.spinDir,
+          ballWeight: state.ballWeight,
         }));
       } catch (e) {
         console.warn('Erro ao salvar cartelas:', e);
@@ -739,6 +845,9 @@
     function restoreSavedGameState() {
       const winModeSelect = document.getElementById('select-win-mode');
       if (winModeSelect) winModeSelect.value = state.winMode;
+      syncGlobeControlsUI();
+      targetAngularVel = getTargetSpinVel(BASE_IDLE_SPEED);
+      globeAngularVel = targetAngularVel;
 
       trayCount = 0;
       activeChuteBall = null;
@@ -751,15 +860,16 @@
         ball.chuteT = 0;
         ball.chuteSpeed = 0;
         ball.trayBounceTime = 0;
+        ball.trayShiftT = 1;
         ball.vel.set(0, 0, 0);
         ball.angVel.set(0, 0, 0);
         ball.localPos.set(0, 0, 0);
-        const slot = (idx % 4) - 1.5;
-        ball.mesh.position.set(slot * 0.56, -0.82, 3.85);
+        ball.mesh.position.set(0, -0.82, 3.85);
         ball.quat.identity();
         ball.mesh.quaternion.copy(ball.quat);
       });
       trayCount = state.drawn.length;
+      layoutTray(state.drawn, { animate: false });
 
       if (ui && ui.btnDrawText) {
         ui.btnDrawText.textContent = state.drawn.length >= 75 ? 'Fim do Jogo' : 'Sortear Bola';
@@ -1259,26 +1369,26 @@
       return { ...spec, light };
     });
 
-    // Materiais principais
-    const brassMat = new THREE.MeshStandardMaterial({
-      color: 0xd4a44a,
-      metalness: 0.88,
-      roughness: 0.24,
-    });
+    // Materiais principais (estilo gaiola cromada clássica de arame)
     const chromeMat = new THREE.MeshStandardMaterial({
-      color: 0xdbe4ee,
-      metalness: 0.92,
-      roughness: 0.18,
+      color: 0xe6edf5,
+      metalness: 0.94,
+      roughness: 0.14,
     });
-    const darkWoodMat = new THREE.MeshStandardMaterial({
-      color: 0x3b2314,
+    const brushedSteelMat = new THREE.MeshStandardMaterial({
+      color: 0xa6b2c2,
+      metalness: 0.86,
+      roughness: 0.28,
+    });
+    const blackCapMat = new THREE.MeshStandardMaterial({
+      color: 0x161920,
+      metalness: 0.16,
+      roughness: 0.50,
+    });
+    const boardBlueMat = new THREE.MeshStandardMaterial({
+      color: 0x163d86,
       metalness: 0.12,
-      roughness: 0.48,
-    });
-    const velvetRedMat = new THREE.MeshStandardMaterial({
-      color: 0x7f1d1d,
-      metalness: 0.04,
-      roughness: 0.88,
+      roughness: 0.42,
     });
 
     // Chão / Palco
@@ -1342,34 +1452,43 @@
     }
 
     // =========================================================================
-    // 4. PEDESTAL, GLOBO ARAMADO, MANIVELA, CALHA E BANDEJA DE VELUDO
+    // 4. PEDESTAL, GLOBO CROMADO ARAMADO, MANIVELA, SAÍDA, CALHA E BANDEJA
     // =========================================================================
-    const GLOBE_CENTER = new THREE.Vector3(0, 2.35, 0);
+    const GLOBE_CENTER = new THREE.Vector3(0, 2.45, 0);
     const GLOBE_RADIUS = 2.65;
     const BALL_RADIUS = 0.26;
 
     const baseGroup = new THREE.Group();
-    const basePlinth = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.55, 4.4), darkWoodMat);
-    basePlinth.position.set(0, -1.52, 0.4);
+    const basePlinth = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.46, 5.2), boardBlueMat);
+    basePlinth.position.set(0, -1.49, 0.9);
     basePlinth.castShadow = true;
     basePlinth.receiveShadow = true;
     baseGroup.add(basePlinth);
 
-    const baseTrim = new THREE.Mesh(new THREE.BoxGeometry(7.35, 0.1, 4.55), brassMat);
-    baseTrim.position.set(0, -1.24, 0.4);
-    baseGroup.add(baseTrim);
+    // Moldura cromada perimetral (mantém o topo azul visível como na referência)
+    const trimFront = new THREE.Mesh(new THREE.BoxGeometry(7.32, 0.06, 0.08), chromeMat);
+    trimFront.position.set(0, -1.26, 3.52);
+    const trimBack = trimFront.clone();
+    trimBack.position.z = -1.72;
+    const trimLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 5.32), chromeMat);
+    trimLeft.position.set(-3.62, -1.26, 0.9);
+    const trimRight = trimLeft.clone();
+    trimRight.position.x = 3.62;
+    baseGroup.add(trimFront, trimBack, trimLeft, trimRight);
 
-    [-3.1, 3.1].forEach(x => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 3.9, 16), brassMat);
-      leg.position.set(x, 0.55, 0);
+    // Duas hastes verticais cromadas finas com buchas de apoio para o eixo
+    [-3.12, 3.12].forEach(x => {
+      const legHeight = GLOBE_CENTER.y - (-1.24);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, legHeight, 16), chromeMat);
+      leg.position.set(x, -1.24 + legHeight * 0.5, 0);
       leg.castShadow = true;
       baseGroup.add(leg);
 
-      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 0.22, 20), brassMat);
-      foot.position.set(x, -1.12, 0);
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.12, 20), brushedSteelMat);
+      foot.position.set(x, -1.20, 0);
       baseGroup.add(foot);
 
-      const hub = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 20), brassMat);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.24, 20), chromeMat);
       hub.position.set(x, GLOBE_CENTER.y, 0);
       baseGroup.add(hub);
     });
@@ -1379,22 +1498,23 @@
     globeGroup.position.copy(GLOBE_CENTER);
     scene.add(globeGroup);
 
-    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6.6, 16), chromeMat);
+    // Eixo central horizontal fino atravessando toda a gaiola e passando das hastes
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 7.6, 16), chromeMat);
     axle.rotation.z = Math.PI / 2;
     globeGroup.add(axle);
 
-    // 4 Pás/Aletas internas de latão (Scoop Baffles)
+    // 4 Pás/Aletas internas estreitas cromadas (mistura sem esconder as bolas)
     const NUM_BAFFLES = 4;
-    const BAFFLE_WIDTH = 3.2;
-    const BAFFLE_DEPTH = 0.62;
-    const BAFFLE_THICKNESS = 0.06;
-    const BAFFLE_RADIAL_POS = GLOBE_RADIUS - BAFFLE_DEPTH * 0.5 - 0.06;
+    const BAFFLE_WIDTH = 3.0;
+    const BAFFLE_DEPTH = 0.44;
+    const BAFFLE_THICKNESS = 0.04;
+    const BAFFLE_RADIAL_POS = GLOBE_RADIUS - BAFFLE_DEPTH * 0.5 - 0.08;
 
     for (let i = 0; i < NUM_BAFFLES; i++) {
       const angle = (i / NUM_BAFFLES) * Math.PI * 2;
       const baffle = new THREE.Mesh(
         new THREE.BoxGeometry(BAFFLE_WIDTH, BAFFLE_THICKNESS, BAFFLE_DEPTH),
-        brassMat
+        brushedSteelMat
       );
       baffle.position.set(0, Math.sin(angle) * BAFFLE_RADIAL_POS, Math.cos(angle) * BAFFLE_RADIAL_POS);
       baffle.rotation.x = -angle;
@@ -1403,52 +1523,59 @@
       globeGroup.add(baffle);
     }
 
-    // Anéis meridianos e paralelos
-    const numMeridians = 10;
+    // Gaiola cromada estilo arame: 24 arames meridianos saindo dos colares polares
+    const POLAR_CAP_RADIUS = 0.68;
+    const POLAR_ANGLE = Math.asin(POLAR_CAP_RADIUS / GLOBE_RADIUS);
+    const POLAR_Y = Math.cos(POLAR_ANGLE) * GLOBE_RADIUS;
+    const numMeridians = 24;
+    const meridianGeo = new THREE.TorusGeometry(GLOBE_RADIUS, 0.022, 8, 44, Math.PI - POLAR_ANGLE * 2);
     for (let i = 0; i < numMeridians; i++) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(GLOBE_RADIUS, 0.036, 10, 64), brassMat);
-      ring.rotation.y = (i / numMeridians) * Math.PI;
-      ring.castShadow = true;
-      globeGroup.add(ring);
+      const rib = new THREE.Mesh(meridianGeo, chromeMat);
+      rib.rotation.y = (i / numMeridians) * Math.PI * 2;
+      rib.rotation.z = -Math.PI / 2 + POLAR_ANGLE;
+      rib.castShadow = true;
+      globeGroup.add(rib);
     }
-    [-0.55, 0, 0.55].forEach(f => {
-      const r = Math.sqrt(Math.max(0.01, 1 - f * f)) * GLOBE_RADIUS;
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.038, 10, 64), brassMat);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = f * GLOBE_RADIUS;
-      ring.castShadow = true;
-      globeGroup.add(ring);
-    });
 
-    const glassShell = new THREE.Mesh(
-      new THREE.SphereGeometry(GLOBE_RADIUS - 0.03, 36, 36),
-      new THREE.MeshPhysicalMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.06,
-        roughness: 0.08,
-        metalness: 0.05,
-        clearcoat: 1.0,
-        depthWrite: false,
-      })
-    );
-    globeGroup.add(glassShell);
+    // Aro equatorial horizontal mais grosso (onde o eixo se prende)
+    const equatorRing = new THREE.Mesh(new THREE.TorusGeometry(GLOBE_RADIUS + 0.02, 0.072, 12, 72), chromeMat);
+    equatorRing.rotation.x = Math.PI / 2;
+    equatorRing.castShadow = true;
+    globeGroup.add(equatorRing);
 
+    // Anel polar superior cromado + tampa redonda preta fosca (referência)
+    const topCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.62, POLAR_CAP_RADIUS + 0.10, 0.09, 32), chromeMat);
+    topCollar.position.y = POLAR_Y - 0.01;
+    topCollar.castShadow = true;
+    globeGroup.add(topCollar);
+
+    const topBlackCap = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.50, 0.18, 32), blackCapMat);
+    topBlackCap.position.y = POLAR_Y + 0.11;
+    topBlackCap.castShadow = true;
+    globeGroup.add(topBlackCap);
+
+    // Colar polar inferior cromado (compacto para liberar a saída abaixo)
+    const bottomCollar = new THREE.Mesh(new THREE.CylinderGeometry(POLAR_CAP_RADIUS + 0.06, 0.48, 0.07, 32), chromeMat);
+    bottomCollar.position.y = -POLAR_Y + 0.01;
+    bottomCollar.castShadow = true;
+    globeGroup.add(bottomCollar);
+
+    // Manivela simples de arame cromado dobrado (lado direito)
     const crankGroup = new THREE.Group();
-    crankGroup.position.set(3.3, GLOBE_CENTER.y, 0);
-    const crankArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.35, 0.14), brassMat);
-    crankArm.position.set(0.08, 0.65, 0);
+    crankGroup.position.set(3.52, GLOBE_CENTER.y, 0);
+    const crankArm = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.92, 12), chromeMat);
+    crankArm.position.set(0.0, 0.44, 0);
     crankGroup.add(crankArm);
-    const crankHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.72, 16), darkWoodMat);
+    const crankHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.56, 14), brushedSteelMat);
     crankHandle.rotation.z = Math.PI / 2;
-    crankHandle.position.set(0.42, 1.25, 0);
+    crankHandle.position.set(0.28, 0.88, 0);
     crankGroup.add(crankHandle);
     scene.add(crankGroup);
 
-    // Calha curva metálica
+    // Calha curva metálica e bocal cilíndrico cromado inferior com alavanca
     const chuteCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, GLOBE_CENTER.y - GLOBE_RADIUS + 0.15, 0.55),
-      new THREE.Vector3(0, -0.15, 1.85),
+      new THREE.Vector3(0, GLOBE_CENTER.y - GLOBE_RADIUS - 0.08, 0.46),
+      new THREE.Vector3(0, -0.25, 1.85),
       new THREE.Vector3(0, -0.78, 2.95),
       new THREE.Vector3(0, -0.96, 3.65),
     ]);
@@ -1456,53 +1583,59 @@
     const HATCH_LOCAL_POS = new THREE.Vector3(0, -GLOBE_RADIUS + 0.05, 0.42);
     const HATCH_OPEN_RADIUS = 0.58;
 
+    const spoutNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.34, 0.44, 28, 1, true), chromeMat);
+    spoutNeck.position.set(0, GLOBE_CENTER.y - GLOBE_RADIUS - 0.28, 0.42);
+    spoutNeck.castShadow = true;
+    scene.add(spoutNeck);
+
     const hatchRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.42, 0.055, 12, 32),
+      new THREE.TorusGeometry(0.39, 0.045, 12, 32),
       chromeMat
     );
-    hatchRing.position.copy(GLOBE_CENTER).add(HATCH_LOCAL_POS);
-    hatchRing.rotation.x = Math.PI / 2 - 0.15;
+    hatchRing.position.set(0, GLOBE_CENTER.y - GLOBE_RADIUS - 0.07, 0.42);
+    hatchRing.rotation.x = Math.PI / 2 - 0.12;
     scene.add(hatchRing);
 
     const hatchPivot = new THREE.Group();
-    hatchPivot.position.set(
-      GLOBE_CENTER.x,
-      GLOBE_CENTER.y + HATCH_LOCAL_POS.y,
-      GLOBE_CENTER.z + HATCH_LOCAL_POS.z - 0.42
-    );
+    hatchPivot.position.set(0, GLOBE_CENTER.y - GLOBE_RADIUS - 0.48, 0.04);
     const hatchDoor = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.40, 0.40, 0.05, 24),
-      brassMat
+      new THREE.CylinderGeometry(0.35, 0.35, 0.05, 24),
+      brushedSteelMat
     );
-    hatchDoor.position.set(0, 0, 0.42);
+    hatchDoor.position.set(0, 0, 0.38);
     hatchDoor.castShadow = true;
     hatchPivot.add(hatchDoor);
+    // Pequena alavanca lateral no bocal (como nas fotos de referência)
+    const latchLever = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.36), chromeMat);
+    latchLever.position.set(-0.42, 0.12, 0.26);
+    latchLever.rotation.x = -0.35;
+    hatchPivot.add(latchLever);
     scene.add(hatchPivot);
 
     const chuteTube = new THREE.Mesh(
-      new THREE.TubeGeometry(chuteCurve, 28, 0.34, 12, false),
+      new THREE.TubeGeometry(chuteCurve, 28, 0.33, 12, false),
       new THREE.MeshStandardMaterial({
-        color: 0xcbd5e1,
-        metalness: 0.85,
-        roughness: 0.25,
+        color: 0xdbe4ee,
+        metalness: 0.72,
+        roughness: 0.22,
         transparent: true,
-        opacity: 0.58,
+        opacity: 0.34,
       })
     );
     chuteTube.castShadow = true;
     scene.add(chuteTube);
 
-    // Bandeja coletora de veludo vermelho
+    // Bandeja coletora preta com borda cromada (mantém a fila deslizante de 4 bolas)
     const trayGroup = new THREE.Group();
     trayGroup.position.set(0, -1.16, 3.85);
-    const trayFrame = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 1.25), brassMat);
+    const trayFrame = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.20, 1.24), chromeMat);
     trayFrame.castShadow = true;
     trayFrame.receiveShadow = true;
     trayGroup.add(trayFrame);
-    const trayVelvet = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.08, 1.02), velvetRedMat);
-    trayVelvet.position.y = 0.09;
-    trayVelvet.receiveShadow = true;
-    trayGroup.add(trayVelvet);
+    const trayBed = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.10, 1.02), blackCapMat);
+    trayBed.position.y = 0.08;
+    trayBed.receiveShadow = true;
+    trayGroup.add(trayBed);
     scene.add(trayGroup);
 
     // =========================================================================
@@ -1609,6 +1742,9 @@
           chuteT: 0,
           chuteSpeed: 0,
           trayBounceTime: 0,
+          trayShiftT: 1,
+          trayFromX: 0,
+          trayToX: 0,
           localPos: new THREE.Vector3(),
           vel: new THREE.Vector3(),
           angVel: new THREE.Vector3(),
@@ -1630,6 +1766,8 @@
         b.chuteT = 0;
         b.chuteSpeed = 0;
         b.trayBounceTime = 0;
+        b.trayShiftT = 1;
+        b.mesh.visible = true;
 
         const layer = Math.floor(idx / 15);
         const angle = (idx % 15) * ((Math.PI * 2) / 15) + layer * 0.45;
@@ -1645,6 +1783,54 @@
         b.quat.setFromEuler(new THREE.Euler(Math.random() * 0.5, Math.random() * Math.PI * 2, 0));
         b.mesh.position.copy(GLOBE_CENTER).add(b.localPos);
         b.mesh.quaternion.copy(b.quat);
+      });
+    }
+
+    const TRAY_CAPACITY = 4;
+    const TRAY_SLOT_SPACING = 0.56;
+
+    function getTraySlotX(slotIndex) {
+      return (slotIndex - (TRAY_CAPACITY - 1) / 2) * TRAY_SLOT_SPACING;
+    }
+
+    // Mantém na bandeja apenas as últimas TRAY_CAPACITY bolas sorteadas.
+    // As mais antigas saem da fila (ficam ocultas) e as visíveis deslizam para a esquerda.
+    function layoutTray(drawn, { animate = false, snapNumber = null } = {}) {
+      const recent = drawn.slice(-TRAY_CAPACITY);
+      const recentSet = new Set(recent);
+      const drawnSet = new Set(drawn);
+
+      for (let i = 0; i < balls.length; i++) {
+        const ball = balls[i];
+        if (drawnSet.has(ball.number) && !recentSet.has(ball.number) && ball.inTray) {
+          ball.mesh.visible = false;
+          ball.trayShiftT = 1;
+        }
+      }
+
+      recent.forEach((num, idx) => {
+        const ball = balls.find(b => b.number === num);
+        if (!ball) return;
+        const wasVisible = ball.inTray && ball.mesh.visible;
+        const targetX = getTraySlotX(idx);
+        ball.inGlobe = false;
+        ball.onChute = false;
+        ball.inTray = true;
+        ball.mesh.visible = true;
+        ball.mesh.position.z = 3.85;
+        if (ball.trayBounceTime === 0) ball.mesh.position.y = -0.82;
+
+        if (!animate || !wasVisible || snapNumber === ball.number) {
+          ball.mesh.position.x = targetX;
+          ball.trayShiftT = 1;
+        } else if (Math.abs(ball.mesh.position.x - targetX) > 0.0005) {
+          ball.trayFromX = ball.mesh.position.x;
+          ball.trayToX = targetX;
+          ball.trayShiftT = 0;
+        } else {
+          ball.mesh.position.x = targetX;
+          ball.trayShiftT = 1;
+        }
       });
     }
 
@@ -1733,8 +1919,8 @@
     // =========================================================================
     // 8. MOTOR DE FÍSICA REALISTA (BOLAS MAIS PESADAS, ALETAS, QUATERNIONS)
     // =========================================================================
-    let globeAngularVel = 0.22;
-    let targetAngularVel = 0.22;
+    let globeAngularVel = 0.18;
+    let targetAngularVel = 0.18;
     let activeChuteBall = null;
     let trayCount = 0;
 
@@ -1748,14 +1934,7 @@
 
     // Parâmetros físicos fixos (escopo externo — sem recriação por substep)
     // Ajustados para bolinhas mais pesadas (resina fenólica densa)
-    const PHYS_GRAVITY = -18.6;       // Mais peso / queda mais firme
     const PHYS_INNER_R = GLOBE_RADIUS - BALL_RADIUS - 0.07;
-    const PHYS_RESTITUTION_WALL = 0.30; // Quique menor e mais seco contra o latão
-    const PHYS_RESTITUTION_BALL = 0.34; // Impacto mais sólido bola-bola
-    const PHYS_FRICTION_WALL = 0.46;    // Maior aderência ao girar e rolar
-    const PHYS_FRICTION_BALL = 0.30;
-    const PHYS_ROLLING_DRAG = 0.992;    // Assentam com mais peso quando o globo freia
-    const PHYS_AIR_DRAG = 0.9990;       // Menor resistência relativa do ar (mais massa)
     const PHYS_INV_BALL_R = 1 / BALL_RADIUS;
     const PHYS_HALF_BAFFLE_W = BAFFLE_WIDTH * 0.5;
     const PHYS_HALF_BAFFLE_T = BAFFLE_THICKNESS * 0.5 + BALL_RADIUS;
@@ -1797,8 +1976,13 @@
     }
 
     function stepSinglePhysicsSubstep(subDt, activeBalls) {
-      // Inércia pesada do tambor de latão carregado de bolinhas
-      const inertiaRate = Math.abs(targetAngularVel) > Math.abs(globeAngularVel) ? 1.85 : 0.85;
+      const preset = getWeightPreset();
+      const maxWallSpeed = preset.maxWallTangentialRatio * Math.sqrt(Math.abs(preset.gravity) * PHYS_INNER_R);
+      const effectiveWallOmega = Math.max(-maxWallSpeed / PHYS_INNER_R, Math.min(maxWallSpeed / PHYS_INNER_R, globeAngularVel));
+      const isSpinningFast = Math.abs(globeAngularVel) > 0.75;
+
+      // Inércia suave da gaiola cromada carregada de bolinhas
+      const inertiaRate = Math.abs(targetAngularVel) > Math.abs(globeAngularVel) ? 2.1 : 0.95;
       globeAngularVel += (targetAngularVel - globeAngularVel) * Math.min(1, subDt * inertiaRate);
       globeGroup.rotation.x += globeAngularVel * subDt;
       crankGroup.rotation.x += globeAngularVel * subDt;
@@ -1813,12 +1997,24 @@
 
       const globeRotX = globeGroup.rotation.x;
 
-      // 1. Integração de gravidade, arrasto e detecção da portinhola
+      // 1. Integração de gravidade, arrasto, queda anti-centrífuga e detecção da portinhola
       for (let i = 0; i < activeBalls.length; i++) {
         const b = activeBalls[i];
         if (!b.inGlobe) continue;
 
-        b.vel.y += PHYS_GRAVITY * subDt;
+        b.vel.y += preset.gravity * subDt;
+
+        // Evita que as bolas fiquem "coladas" no teto/borda: ao subir acima do eixo
+        // durante o giro, solta-as suavemente para o interior para continuar misturando.
+        if (isSpinningFast && b.localPos.y > 0.28) {
+          const rYZ = Math.hypot(b.localPos.y, b.localPos.z);
+          if (rYZ > PHYS_INNER_R * 0.72) {
+            const release = preset.tumbleImpulse * (0.55 + Math.min(1.0, b.localPos.y / PHYS_INNER_R));
+            b.vel.y -= release * 1.45 * subDt;
+            b.vel.z -= (b.localPos.z / rYZ) * release * 1.15 * subDt;
+            b.vel.x += Math.sin(b.number * 2.17 + globeRotX * 3.1) * release * 0.9 * subDt;
+          }
+        }
 
         // Funil suave após 3s aberta para evitar espera excessiva
         if (hatchOpen && hatchOpenTime > 3.0) {
@@ -1832,8 +2028,8 @@
           b.vel.z += (toHatchZ / distToHatch) * pull * subDt;
         }
 
-        b.vel.multiplyScalar(PHYS_AIR_DRAG);
-        b.angVel.multiplyScalar(PHYS_ROLLING_DRAG);
+        b.vel.multiplyScalar(preset.airDrag);
+        b.angVel.multiplyScalar(preset.rollingDrag);
         b.localPos.addScaledVector(b.vel, subDt);
 
         if (hatchOpen && !activeChuteBall) {
@@ -1849,7 +2045,7 @@
             b.chuteT = 0;
             b.chuteSpeed = Math.max(0.32, b.vel.length() * 0.14);
             activeChuteBall = b;
-            targetAngularVel = 0.22;
+            targetAngularVel = getTargetSpinVel(BASE_IDLE_SPEED);
 
             ui.btnDrawText.textContent = 'Caindo na calha...';
             ui.statusBadge.textContent = 'Bolinha caindo na calha!';
@@ -1887,13 +2083,13 @@
                 b.localPos.y += _vBaffleNormal.y * sign * push;
                 b.localPos.z += _vBaffleNormal.z * sign * push;
 
-                // ω = (+globeAngularVel, 0, 0) => v_parede = ω × r = (0, -ω·z, ω·y)
-                _vWallVel.set(0, -globeAngularVel * b.localPos.z, globeAngularVel * b.localPos.y);
+                // ω efetiva limitada para levantar as bolas sem prendê-las por força centrífuga
+                _vWallVel.set(0, -effectiveWallOmega * b.localPos.z, effectiveWallOmega * b.localPos.y);
                 _vRelVel.copy(b.vel).sub(_vWallVel);
 
                 const vn = _vRelVel.y * (_vBaffleNormal.y * sign) + _vRelVel.z * (_vBaffleNormal.z * sign);
                 if (vn < 0) {
-                  const jn = -(1 + PHYS_RESTITUTION_WALL) * vn;
+                  const jn = -(1 + preset.restitutionWall) * vn;
                   b.vel.y += _vBaffleNormal.y * sign * jn;
                   b.vel.z += _vBaffleNormal.z * sign * jn;
 
@@ -1901,12 +2097,12 @@
                   const vtLen = _vTangent.length();
                   if (vtLen > 0.001) {
                     _vTangent.divideScalar(vtLen);
-                    const jt = Math.min(vtLen * 0.55, jn * PHYS_FRICTION_WALL);
+                    const jt = Math.min(vtLen * 0.40, jn * preset.frictionWall);
                     b.vel.addScaledVector(_vTangent, -jt);
                     _vCross.crossVectors(_vBaffleNormal, _vTangent).multiplyScalar(sign * jt * PHYS_INV_BALL_R * 0.85);
                     b.angVel.add(_vCross);
                   }
-                  if (iter === 0 && -vn > 1.7) audio.playBallClack(Math.min(1, -vn / 6.5));
+                  if (iter === 0 && -vn > 1.5) audio.playBallClack(Math.min(1, -vn / 6.0));
                 }
               }
             }
@@ -1917,25 +2113,25 @@
             _vNormal.copy(b.localPos).divideScalar(dist);
             b.localPos.copy(_vNormal).multiplyScalar(PHYS_INNER_R);
 
-            _vWallVel.set(0, -globeAngularVel * b.localPos.z, globeAngularVel * b.localPos.y);
+            _vWallVel.set(0, -effectiveWallOmega * b.localPos.z, effectiveWallOmega * b.localPos.y);
             _vRelVel.copy(b.vel).sub(_vWallVel);
 
             const vn = _vRelVel.dot(_vNormal);
             if (vn > 0) {
-              const jn = -(1 + PHYS_RESTITUTION_WALL) * vn;
+              const jn = -(1 + preset.restitutionWall) * vn;
               b.vel.addScaledVector(_vNormal, jn);
 
               _vTangent.copy(_vRelVel).addScaledVector(_vNormal, -vn);
               const vtLen = _vTangent.length();
               if (vtLen > 0.001) {
                 _vTangent.divideScalar(vtLen);
-                const jt = Math.min(vtLen * 0.55, Math.abs(jn) * PHYS_FRICTION_WALL);
+                const jt = Math.min(vtLen * 0.35, Math.abs(jn) * preset.frictionWall);
                 b.vel.addScaledVector(_vTangent, -jt);
                 _vCross.crossVectors(_vNormal, _vTangent).multiplyScalar(-jt * PHYS_INV_BALL_R * 0.9);
                 b.angVel.add(_vCross);
               }
 
-              if (iter === 0 && vn > 1.6) audio.playBallClack(Math.min(1, vn / 7.0));
+              if (iter === 0 && vn > 1.5) audio.playBallClack(Math.min(1, vn / 6.5));
             }
           }
         }
@@ -1996,7 +2192,7 @@
                         const relNormal = rvx * nx2 + rvy * ny2 + rvz * nz2;
 
                         if (relNormal < 0) {
-                          const jn = -(1 + PHYS_RESTITUTION_BALL) * relNormal * 0.5;
+                          const jn = -(1 + preset.restitutionBall) * relNormal * 0.5;
                           a.vel.x -= jn * nx2;
                           a.vel.y -= jn * ny2;
                           a.vel.z -= jn * nz2;
@@ -2010,7 +2206,7 @@
                           const vtLen = _vTangent.length();
                           if (vtLen > 0.001) {
                             _vTangent.divideScalar(vtLen);
-                            const jt = Math.min(vtLen * 0.4, jn * PHYS_FRICTION_BALL);
+                            const jt = Math.min(vtLen * 0.35, jn * preset.frictionBall);
                             a.vel.addScaledVector(_vTangent, jt * 0.5);
                             b.vel.addScaledVector(_vTangent, -jt * 0.5);
 
@@ -2081,9 +2277,8 @@
           activeChuteBall.inTray = true;
           activeChuteBall.trayBounceTime = 0.001;
 
-          const slot = (trayCount % 4) - 1.5;
           trayCount++;
-          activeChuteBall.mesh.position.set(slot * 0.56, -0.82, 3.85);
+          activeChuteBall.mesh.position.set(getTraySlotX(TRAY_CAPACITY - 1), -0.82, 3.85);
           activeChuteBall.quat.identity();
           activeChuteBall.mesh.quaternion.copy(activeChuteBall.quat);
 
@@ -2115,6 +2310,17 @@
             b.mesh.position.y = -0.82;
             b.trayBounceTime = 0;
           }
+        }
+      }
+
+      // Desliza as bolas que continuam visíveis na fila da bandeja
+      for (let i = 0; i < balls.length; i++) {
+        const b = balls[i];
+        if (b.inTray && b.trayShiftT < 1) {
+          b.trayShiftT = Math.min(1, b.trayShiftT + dt / 0.22);
+          const eased = 1 - Math.pow(1 - b.trayShiftT, 3);
+          b.mesh.position.x = b.trayFromX + (b.trayToX - b.trayFromX) * eased;
+          if (b.trayShiftT >= 1) b.mesh.position.x = b.trayToX;
         }
       }
 
@@ -2164,7 +2370,7 @@
 
       LETTERS.forEach(letter => {
         const hdr = document.createElement('div');
-        hdr.className = 'text-center font-black text-sm py-1 rounded-lg text-white shadow-sm';
+        hdr.className = 'flex items-center justify-center font-black text-xs xl:text-sm py-0.5 rounded-md text-white shadow-sm';
         hdr.style.background = LETTER_CONFIG[letter].color;
         hdr.textContent = letter;
         targetEl.appendChild(hdr);
@@ -2177,8 +2383,8 @@
           const cell = document.createElement('div');
           cell.textContent = num;
           cell.className = isDrawn
-            ? 'text-center font-extrabold text-xs xl:text-sm py-1 rounded-md text-white shadow-md transition-all scale-[1.03]'
-            : 'text-center font-semibold text-xs xl:text-sm py-1 rounded-md bg-slate-800/75 text-slate-400 border border-white/5 transition-all';
+            ? 'flex items-center justify-center font-extrabold text-[11px] xl:text-xs py-0.5 rounded-md text-white shadow-md transition-all scale-[1.03]'
+            : 'flex items-center justify-center font-semibold text-[11px] xl:text-xs py-0.5 rounded-md bg-slate-800/75 text-slate-400 border border-white/5 transition-all';
           if (isDrawn) {
             cell.style.background = getColorForNumber(num);
           }
@@ -2316,16 +2522,16 @@
       ui.statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40';
       syncMobileStatus('Misturando...', 'text-sky-300');
 
+      const spinPreset = getWeightPreset();
       audio.playCrankEngage(false);
-      targetAngularVel = 5.6;
+      targetAngularVel = getTargetSpinVel(BASE_SPIN_SPEED);
       sendToProjector({ type: 'spinStart', duration: 2200 });
 
-      // Impulso moderado compatível com bolinhas mais pesadas
       balls.forEach(b => {
         if (b.inGlobe) {
-          b.vel.x += (Math.random() - 0.5) * 2.4;
-          b.vel.y += Math.random() * 1.8;
-          b.vel.z += (Math.random() - 0.5) * 2.4;
+          b.vel.x += (Math.random() - 0.5) * spinPreset.spinBoost;
+          b.vel.y += Math.random() * (spinPreset.spinBoost * 0.78);
+          b.vel.z += (Math.random() - 0.5) * spinPreset.spinBoost;
         }
       });
 
@@ -2337,7 +2543,7 @@
         ui.btnSpinOnlyText.textContent = 'Girar';
 
         if (!state.isAnimating) {
-          targetAngularVel = 0.22;
+          targetAngularVel = getTargetSpinVel(BASE_IDLE_SPEED);
           ui.statusBadge.textContent = 'Pronto';
           ui.statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
           syncMobileStatus('Pronto', 'text-emerald-300');
@@ -2371,23 +2577,23 @@
       ui.statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40';
       syncMobileStatus('Girando globo...', 'text-amber-300');
 
+      const drawPreset = getWeightPreset();
       audio.playCrankEngage(true);
-      targetAngularVel = 6.0;
+      targetAngularVel = getTargetSpinVel(BASE_DRAW_SPEED);
       sendToProjector({ type: 'drawStart' });
 
-      // Impulso contido para deixar o peso das bolas e as pás internas fazerem o movimento
       balls.forEach(b => {
         if (b.inGlobe) {
-          b.vel.x += (Math.random() - 0.5) * 2.6;
-          b.vel.y += Math.random() * 2.0;
-          b.vel.z += (Math.random() - 0.5) * 2.6;
+          b.vel.x += (Math.random() - 0.5) * (drawPreset.spinBoost * 1.1);
+          b.vel.y += Math.random() * (drawPreset.spinBoost * 0.85);
+          b.vel.z += (Math.random() - 0.5) * (drawPreset.spinBoost * 1.1);
         }
       });
 
       state.hatchTimeout = setTimeout(() => {
         state.hatchTimeout = null;
         if (!state.isAnimating || activeChuteBall) return;
-        targetAngularVel = 1.45;
+        targetAngularVel = state.spinDir * BASE_HATCH_SPEED * Math.min(1.3, state.spinSpeed);
         setHatchOpen(true);
       }, 1350);
     }
@@ -2395,6 +2601,7 @@
     function onBallArrivedInTray(num) {
       state.drawn.push(num);
       state.drawnSet.add(num);
+      layoutTray(state.drawn, { animate: true, snapNumber: num });
       saveCards();
       state.isAnimating = false;
       ui.btnDraw.disabled = false;
@@ -2425,6 +2632,8 @@
         ball.chuteT = 0;
         ball.chuteSpeed = 0;
         ball.trayBounceTime = 0;
+        ball.trayShiftT = 1;
+        ball.mesh.visible = true;
         ball.localPos.set(0, 0.2, 0);
         ball.vel.set(0, 0, 0);
         ball.angVel.set(0, 0, 0);
@@ -2432,6 +2641,7 @@
         ball.mesh.quaternion.copy(ball.quat);
         ball.mesh.position.copy(GLOBE_CENTER).add(ball.localPos);
       }
+      layoutTray(state.drawn, { animate: true });
 
       ui.btnDrawText.textContent = state.drawn.length >= 75 ? 'Fim do Jogo' : 'Sortear Bola';
       updateHUD();
@@ -2454,7 +2664,7 @@
       hatchAngle = 0;
       hatchOpenTime = 0;
       trayCount = 0;
-      targetAngularVel = 0.22;
+      targetAngularVel = getTargetSpinVel(BASE_IDLE_SPEED);
       initBalls();
       saveCards();
       updateHUD();
@@ -2757,6 +2967,75 @@
       ui.btnOpenProjector.addEventListener('click', openProjectorWindow);
     }
 
+    const rangeSpinSpeed = document.getElementById('range-spin-speed');
+    const labelSpinSpeed = document.getElementById('label-spin-speed');
+    const spinDirButtons = Array.from(document.querySelectorAll('button[data-spin-dir]'));
+    const ballWeightButtons = Array.from(document.querySelectorAll('button[data-ball-weight]'));
+    const SEG_ACTIVE_CLS = 'flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-amber-500/25 border-amber-400/60 text-amber-200';
+    const SEG_IDLE_CLS = 'flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70';
+
+    function syncGlobeControlsUI() {
+      if (rangeSpinSpeed) rangeSpinSpeed.value = String(state.spinSpeed);
+      if (labelSpinSpeed) labelSpinSpeed.textContent = `${state.spinSpeed.toFixed(1)}×`;
+      spinDirButtons.forEach(btn => {
+        const active = parseInt(btn.getAttribute('data-spin-dir'), 10) === state.spinDir;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.className = active ? SEG_ACTIVE_CLS : SEG_IDLE_CLS;
+      });
+      ballWeightButtons.forEach(btn => {
+        const active = btn.getAttribute('data-ball-weight') === state.ballWeight;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.className = active ? SEG_ACTIVE_CLS : SEG_IDLE_CLS;
+      });
+    }
+
+    function applyCurrentSpinTarget() {
+      if (state.isFreeSpinning) targetAngularVel = getTargetSpinVel(BASE_SPIN_SPEED);
+      else if (hatchOpen) targetAngularVel = state.spinDir * BASE_HATCH_SPEED * Math.min(1.3, state.spinSpeed);
+      else if (state.isAnimating && !activeChuteBall) targetAngularVel = getTargetSpinVel(BASE_DRAW_SPEED);
+      else targetAngularVel = getTargetSpinVel(BASE_IDLE_SPEED);
+    }
+
+    function broadcastGlobeSettings() {
+      sendToProjector({
+        type: 'settings',
+        spinSpeed: state.spinSpeed,
+        spinDir: state.spinDir,
+        ballWeight: state.ballWeight,
+      });
+    }
+
+    if (rangeSpinSpeed) {
+      rangeSpinSpeed.addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        if (!Number.isFinite(v)) return;
+        state.spinSpeed = Math.min(2.0, Math.max(0.5, Math.round(v * 10) / 10));
+        syncGlobeControlsUI();
+        applyCurrentSpinTarget();
+        saveCards();
+        broadcastGlobeSettings();
+      });
+    }
+    spinDirButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.spinDir = parseInt(btn.getAttribute('data-spin-dir'), 10) === -1 ? -1 : 1;
+        syncGlobeControlsUI();
+        applyCurrentSpinTarget();
+        saveCards();
+        broadcastGlobeSettings();
+      });
+    });
+    ballWeightButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const w = btn.getAttribute('data-ball-weight');
+        if (!VALID_BALL_WEIGHTS.includes(w)) return;
+        state.ballWeight = w;
+        syncGlobeControlsUI();
+        saveCards();
+        broadcastGlobeSettings();
+      });
+    });
+
     // Modal de Cartelas
     let cardsModalReturnFocus = null;
     const cardsGridEl = document.getElementById('cards-grid');
@@ -3003,6 +3282,9 @@
         activeChuteSpeed: activeChuteBall ? activeChuteBall.chuteSpeed : null,
         activeChuteT: activeChuteBall ? activeChuteBall.chuteT : null,
         freeSpinning: state.isFreeSpinning,
+        spinSpeed: state.spinSpeed,
+        spinDir: state.spinDir,
+        ballWeight: state.ballWeight,
       };
     }
 
