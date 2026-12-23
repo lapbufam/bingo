@@ -1,1 +1,73 @@
-# bingo
+# Bingo 75 Bolas 3D
+
+Aplicação estática de bingo tradicional (B-I-N-G-O, 75 bolas) com globo 3D em Three.js, áudio sintetizado pela Web Audio API, painel de bolas sorteadas, gerador de cartelas 5x5 para impressão em A4 e uma janela dedicada para projetor.
+
+## Como rodar
+
+O projeto usa ES Modules com import map, então precisa ser servido por HTTP. Abrir `index.html` direto via `file://` não carrega o módulo do Three.js.
+
+```bash
+python3 -m http.server 8000
+```
+
+Depois abra `http://localhost:8000`.
+
+Todos os recursos usados em runtime ficam no repositório (`vendor/` e `assets/`), então a aplicação funciona sem internet depois de baixada.
+
+## Janela do projetor
+
+Na janela principal, clique em **Abrir Projetor** ou pressione `P`. Uma janela widescreen é aberta com:
+
+- palco 3D em tamanho grande;
+- última bola, contador `x / 75` e painel geral 1–75;
+- título discreto no canto superior esquerdo;
+- overlay de revelação da bola, sem botão de confirmação.
+
+A janela do projetor não tem controles de sorteio, som nem confete. Ela é somente leitura e acompanha a janela principal em tempo real por `BroadcastChannel`, com fallback para `localStorage`. Arraste a janela para o segundo monitor e use `F` ou o botão flutuante para tela cheia. O cursor e o botão flutuante somem depois de alguns segundos sem movimento do mouse.
+
+Se a janela principal recarregar, o projetor mantém a última cena e reconecta sozinho. Se a principal fechar, aparece um aviso discreto de "Aguardando janela principal" e a última cena continua visível. Abrir `projetor.html` direto também funciona, mostrando o mesmo aviso até a principal conectar.
+
+O navegador precisa permitir pop-ups para o endereço da aplicação. Se abrir outra vez com a janela já aberta, a janela existente é focada em vez de criar uma segunda.
+
+## Arquivos
+
+- `index.html`: janela principal com o jogo (física, áudio, HUD, cartelas, persistência e sincronização).
+- `projetor.html` e `assets/projetor.js`: janela dedicada do projetor com cena 3D própria guiada por eventos e o mesmo motor físico da janela principal (gravidade, colisão bola-bola, pás, parede do globo, calha e bandeja).
+- `assets/sync.js`: canal `BroadcastChannel` com fallback para `localStorage`.
+- `vendor/three.module.js` e `vendor/addons/controls/OrbitControls.js`: Three.js r160 local.
+- `assets/tailwind.css`: CSS do Tailwind gerado a partir das classes usadas nas duas janelas.
+- `assets/fonts/`: fonte Inter self-hosted em WOFF2.
+- `tailwind.config.js` e `package.json`: build do CSS.
+
+## Alterando estilos
+
+O Tailwind é compilado localmente, sem CDN. Depois de adicionar ou mudar classes no `index.html`, `projetor.html` ou `assets/projetor.js`, rode:
+
+```bash
+npm install
+npm run build:css
+```
+
+Classes montadas por interpolação de string (por exemplo `` `bg-${cor}-600` ``) não são detectadas pelo Tailwind. Escreva as classes completas em strings literais.
+
+## Atalhos
+
+Na janela principal:
+
+- `Espaço`: sortear a próxima bola (ou fechar o overlay de revelação).
+- `G`: girar o globo sem sortear.
+- `C`: resetar a câmera.
+- `M`: ligar ou desligar o áudio.
+- `F`: alternar tela cheia.
+- `P`: abrir ou focar a janela do projetor.
+- `Esc`: fechar o modal ou drawer aberto.
+
+Na janela do projetor:
+
+- `F`: alternar tela cheia.
+
+## Persistência
+
+O progresso da partida fica no `localStorage` na chave `bingo75_cards_v1`: cartelas geradas, anotações manuais, bolas já sorteadas e modo de vitória (`linha` ou `cheia`). Ao recarregar a página, as bolas sorteadas voltam para a bandeja e o painel é restaurado.
+
+As marcações verdes são automáticas e contam para o BINGO. As marcações amarelas são apenas anotações manuais e não validam vitória.
