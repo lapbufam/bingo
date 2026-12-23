@@ -1,0 +1,2472 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bingo 75 Bolas 3D — Edição Festa & Projetor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Three.js r160+ via ES Modules Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --col-b: #2563eb; /* Azul */
+      --col-i: #dc2626; /* Vermelho */
+      --col-n: #f97316; /* Laranja */
+      --col-g: #16a34a; /* Verde */
+      --col-o: #eab308; /* Dourado */
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #070913;
+      color: #f8fafc;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #canvas-wrapper canvas {
+      touch-action: none;
+      display: block;
+    }
+
+    /* Glassmorphism painel lateral */
+    .glass-panel {
+      background: linear-gradient(165deg, rgba(15, 23, 42, 0.86) 0%, rgba(9, 13, 28, 0.92) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-left: 1px solid rgba(251, 191, 36, 0.22);
+      box-shadow: -12px 0 40px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Ajustes Mobile (Portrait & Landscape) */
+    @media (max-width: 900px) and (orientation: portrait) {
+      #app-main {
+        flex-direction: column !important;
+      }
+      #canvas-wrapper {
+        flex: 0 0 56dvh !important;
+        width: 100% !important;
+        height: 56dvh !important;
+      }
+      aside.glass-panel {
+        width: 100% !important;
+        flex: 1 1 auto !important;
+        height: 44dvh !important;
+        border-left: none !important;
+        border-top: 1px solid rgba(251, 191, 36, 0.28) !important;
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55) !important;
+        padding: 10px 12px !important;
+        gap: 8px !important;
+      }
+      .desktop-board-wrapper {
+        display: none !important;
+      }
+      .mobile-only-flex {
+        display: flex !important;
+      }
+      .mobile-hide {
+        display: none !important;
+      }
+    }
+
+    @media (max-width: 900px) and (orientation: landscape) {
+      #app-main {
+        flex-direction: row !important;
+      }
+      #canvas-wrapper {
+        flex: 1 1 56% !important;
+        min-width: 56% !important;
+        height: 100dvh !important;
+      }
+      aside.glass-panel {
+        width: 44% !important;
+        max-width: 340px !important;
+        height: 100dvh !important;
+        padding: 8px 10px !important;
+        gap: 6px !important;
+      }
+      .desktop-board-wrapper {
+        display: none !important;
+      }
+      .mobile-only-flex {
+        display: flex !important;
+      }
+      .mobile-hide {
+        display: none !important;
+      }
+    }
+
+    .smooth-scroll {
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Drawer Bottom Sheet da Grade 1-75 no celular */
+    #board-drawer {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+    #board-drawer.drawer-open {
+      transform: translateY(0%);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #board-drawer.drawer-closed {
+      transform: translateY(105%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .glass-card {
+      background: rgba(30, 41, 59, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .btn-primary-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
+      box-shadow: 0 6px 24px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: all 0.18s ease;
+    }
+    .btn-primary-gold:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+    .btn-primary-gold:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn-primary-gold:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: grayscale(0.3);
+    }
+
+    .btn-spin-brass {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.95) 100%);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(251, 191, 36, 0.18);
+      transition: all 0.18s ease;
+    }
+    .btn-spin-brass:hover:not(:disabled) {
+      border-color: rgba(251, 191, 36, 0.75);
+      background: linear-gradient(135deg, rgba(51, 65, 85, 0.95) 0%, rgba(30, 41, 59, 0.95) 100%);
+      transform: translateY(-1px);
+    }
+    .btn-spin-brass:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn-spin-brass:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    @keyframes ballPopIn {
+      0% { transform: scale(0.2) rotate(-18deg); opacity: 0; }
+      55% { transform: scale(1.08) rotate(4deg); opacity: 1; }
+      75% { transform: scale(0.96) rotate(-2deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .animate-ball-pop {
+      animation: ballPopIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Bolinha 3D estilizada em CSS para HUD e Destaque */
+    .bingo-ball-badge {
+      position: relative;
+      border-radius: 9999px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        inset -6px -10px 18px rgba(0,0,0,0.45),
+        inset 6px 8px 14px rgba(255,255,255,0.42),
+        0 10px 24px rgba(0,0,0,0.5);
+    }
+    .bingo-ball-badge::after {
+      content: '';
+      position: absolute;
+      inset: 14%;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f1f5f9 75%, #cbd5e1 100%);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.25);
+      z-index: 0;
+    }
+    .bingo-ball-badge > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(251, 191, 36, 0.6); }
+
+    /* Estilos específicos de impressão A4 para Cartelas */
+    @media print {
+      body {
+        overflow: visible !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      #app-main, #reveal-overlay, #confirm-modal, #toast-container, #board-drawer, #board-drawer-backdrop, .no-print {
+        display: none !important;
+      }
+      #cards-modal {
+        position: static !important;
+        display: block !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        inset: auto !important;
+      }
+      #cards-modal-content {
+        max-width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      #cards-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 14mm !important;
+        overflow: visible !important;
+        padding: 6mm !important;
+      }
+      .bingo-card-print {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        border: 2px solid #1e293b !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+      }
+      .bingo-card-print .card-cell {
+        border: 1px solid #94a3b8 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .bingo-card-print .card-cell.marked-auto,
+      .bingo-card-print .card-cell.marked-manual {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+      }
+      .bingo-card-print .card-free {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#070913] text-slate-100">
+
+  <!-- CONTAINER PRINCIPAL WIDESCREEN 16:9 -->
+  <div id="app-main" class="relative flex w-full h-full overflow-hidden">
+
+    <!-- ÁREA 3D (ESQUERDA / CENTRO) -->
+    <div id="canvas-wrapper" class="relative flex-1 h-full min-w-0 overflow-hidden">
+      <!-- Canvas Three.js será inserido aqui -->
+
+      <!-- Cabeçalho flutuante discreto sobre o palco 3D -->
+      <div class="pointer-events-none absolute top-3 left-3 right-3 sm:top-4 sm:left-5 sm:right-5 flex items-center justify-between gap-2 z-10">
+        <div class="pointer-events-auto flex items-center gap-2 sm:gap-3 px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-2xl bg-slate-950/65 backdrop-blur-md border border-amber-400/25 shadow-lg min-w-0">
+          <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-md shrink-0">
+            <span class="font-black text-slate-950 text-sm sm:text-lg">B</span>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-xs sm:text-base font-extrabold tracking-wide text-amber-300 leading-none truncate">BINGO 75 3D</h1>
+            <p class="mobile-hide text-[11px] text-slate-300/80 font-medium mt-0.5">Tradicional B-I-N-G-O • Edição Festa</p>
+            <span id="mobile-status-pill" class="sm:hidden inline-block text-[9px] font-bold text-emerald-300 leading-tight mt-0.5">Pronto</span>
+          </div>
+        </div>
+
+        <!-- Botões rápidos de câmera / tela cheia / som -->
+        <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button id="btn-reset-cam" title="Resetar Câmera (Tecla C)"
+            class="px-2.5 py-2 sm:px-3 sm:py-2 rounded-xl bg-slate-950/65 hover:bg-slate-800/85 border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1.5 backdrop-blur-md transition cursor-pointer">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>
+            <span class="hidden sm:inline">Visão Projetor</span>
+          </button>
+
+          <button id="btn-sound" title="Ligar/Desligar Áudio (Tecla M)"
+            class="p-2 rounded-xl bg-slate-950/65 hover:bg-slate-800/85 border border-white/10 text-amber-300 backdrop-blur-md transition cursor-pointer">
+            <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z"/>
+            </svg>
+            <svg id="icon-sound-off" class="w-4 h-4 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+            </svg>
+          </button>
+
+          <button id="btn-fullscreen" title="Tela Cheia (Tecla F)"
+            class="p-2 rounded-xl bg-slate-950/65 hover:bg-slate-800/85 border border-white/10 text-slate-200 backdrop-blur-md transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dica sutil no rodapé do canvas 3D -->
+      <div class="mobile-hide pointer-events-none absolute bottom-4 left-5 flex items-center gap-3 z-10">
+        <div class="px-3.5 py-1.5 rounded-full bg-slate-950/60 backdrop-blur-md border border-white/10 text-[11px] font-medium text-slate-300/90 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-bold border border-white/10">ESPAÇO</kbd> sortear • <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-bold border border-white/10">G</kbd> girar globo • Arraste para girar câmera</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAINEL LATERAL WIDESCREEN (DIREITA) / INFERIOR (MOBILE) -->
+    <aside class="glass-panel w-[380px] xl:w-[440px] 2xl:w-[490px] h-full flex flex-col p-4 xl:p-5 gap-3 shrink-0 z-20 overflow-y-auto smooth-scroll">
+
+      <!-- 1. ÚLTIMA BOLA + ÚLTIMAS 5 -->
+      <div class="glass-card rounded-2xl p-2.5 sm:p-3.5 flex items-center gap-3 sm:gap-4">
+        <div class="flex flex-col items-center shrink-0">
+          <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-amber-300/90 mb-0.5 sm:mb-1">Última Bola</span>
+          <div id="hud-last-ball" class="bingo-ball-badge w-16 h-16 sm:w-24 sm:h-24 xl:w-28 xl:h-28 transition-all duration-300" style="background: #334155;">
+            <span id="hud-last-letter" class="text-sm sm:text-xl xl:text-2xl font-black leading-none text-slate-400">-</span>
+            <span id="hud-last-number" class="text-2xl sm:text-4xl xl:text-5xl font-black leading-none text-slate-800">--</span>
+          </div>
+        </div>
+
+        <div class="flex-1 min-w-0 flex flex-col justify-between h-full gap-1.5 sm:gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-300">Sorteadas</span>
+            <span id="hud-counter" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/35 text-amber-300 text-[11px] sm:text-xs font-extrabold">0 / 75</span>
+          </div>
+
+          <div>
+            <span class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">Últimas 5 Bolas</span>
+            <div id="hud-last-five" class="flex items-center gap-1.5 min-h-[34px] sm:min-h-[40px] overflow-x-auto">
+              <span class="text-xs text-slate-500 italic">Aguardando sorteio...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. CONTROLES PRINCIPAIS -->
+      <div class="flex flex-col gap-2">
+        <div class="grid grid-cols-5 gap-2">
+          <button id="btn-draw" class="btn-primary-gold col-span-3 py-3 sm:py-3.5 px-2 rounded-2xl text-slate-950 font-black text-sm sm:text-base tracking-wide uppercase flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+            <span id="btn-draw-text" class="truncate">Sortear Bola</span>
+          </button>
+
+          <button id="btn-spin-only" title="Girar o globo para misturar sem sortear (Tecla G)"
+            class="btn-spin-brass col-span-2 py-3 sm:py-3.5 px-2 rounded-2xl text-amber-300 font-extrabold text-xs sm:text-sm tracking-wide uppercase flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg id="icon-spin-only" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span id="btn-spin-only-text" class="truncate">Girar</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+          <button id="btn-undo" disabled
+            class="py-2 px-1.5 sm:px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 disabled:opacity-40 disabled:cursor-not-allowed border border-white/10 text-[11px] sm:text-xs font-bold text-slate-200 flex items-center justify-center gap-1 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v2M3 10l5-5m-5 5l5 5"/>
+            </svg>
+            Desfazer
+          </button>
+
+          <button id="btn-cards"
+            class="py-2 px-1.5 sm:px-2 rounded-xl bg-indigo-600/85 hover:bg-indigo-500 border border-indigo-400/35 text-[11px] sm:text-xs font-bold text-white flex items-center justify-center gap-1 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+            </svg>
+            Cartelas
+          </button>
+
+          <button id="btn-reset"
+            class="py-2 px-1.5 sm:px-2 rounded-xl bg-rose-950/75 hover:bg-rose-800/80 border border-rose-500/30 text-[11px] sm:text-xs font-bold text-rose-200 flex items-center justify-center gap-1 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+            </svg>
+            Reiniciar
+          </button>
+        </div>
+
+        <!-- Botão Mobile para abrir a Grade 1–75 em Drawer (Bottom Sheet) -->
+        <button id="btn-open-board-drawer"
+          class="hidden mobile-only-flex w-full py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-amber-400/25 text-xs font-extrabold text-amber-300 items-center justify-center gap-2 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+          </svg>
+          Ver Grade Completa (1–75)
+        </button>
+      </div>
+
+      <!-- 3. PAINEL COMPLETO 75 BOLAS (B-I-N-G-O) — Visível no Desktop/Projetor -->
+      <div class="desktop-board-wrapper glass-card rounded-2xl p-3 flex-1 flex flex-col min-h-0">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Painel Geral (1–75)</span>
+          <span id="status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Pronto</span>
+        </div>
+
+        <div id="board-grid" class="grid grid-cols-5 gap-1.5 flex-1 content-start">
+          <!-- Gerado via JavaScript -->
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- OVERLAY DE DESTAQUE DA BOLA SORTEADA -->
+  <div id="reveal-overlay" class="hidden fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm items-center justify-center p-4">
+    <div id="reveal-card" class="flex flex-col items-center gap-5">
+      <div id="reveal-ball" class="bingo-ball-badge w-52 h-52 sm:w-64 sm:h-64 shadow-[0_20px_60px_rgba(0,0,0,0.65)]" style="background: #2563eb;">
+        <span id="reveal-letter" class="text-4xl sm:text-5xl font-black leading-none text-blue-600">B</span>
+        <span id="reveal-number" class="text-7xl sm:text-8xl font-black leading-none text-slate-900">1</span>
+      </div>
+      <button id="btn-close-reveal" class="px-6 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-amber-400/40 text-amber-300 text-xs font-extrabold uppercase tracking-widest shadow-xl transition cursor-pointer">
+        Continuar
+      </button>
+    </div>
+  </div>
+
+  <!-- DRAWER BOTTOM SHEET: GRADE 1–75 PARA CELULAR -->
+  <div id="board-drawer-backdrop" class="hidden fixed inset-0 z-40 bg-slate-950/65 backdrop-blur-sm"></div>
+  <div id="board-drawer" class="drawer-closed fixed left-0 right-0 bottom-0 z-50 max-h-[82dvh] bg-slate-900 border-t border-amber-400/35 rounded-t-3xl shadow-2xl flex flex-col p-4">
+    <div class="w-12 h-1.5 rounded-full bg-slate-600/80 mx-auto mb-3"></div>
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <h3 class="text-sm font-black text-amber-300 uppercase tracking-wider">Painel Geral (1–75)</h3>
+        <p class="text-[11px] text-slate-400">Todas as bolas sorteadas até o momento</p>
+      </div>
+      <button id="btn-close-board-drawer" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 cursor-pointer">
+        Fechar
+      </button>
+    </div>
+    <div id="board-grid-mobile" class="grid grid-cols-5 gap-1.5 overflow-y-auto smooth-scroll pb-4">
+      <!-- Espelho do painel gerado via JS -->
+    </div>
+  </div>
+
+  <!-- MODAL: GERADOR E CONFERÊNCIA DE CARTELAS -->
+  <div id="cards-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md items-center justify-center p-4">
+    <div id="cards-modal-content" class="w-full max-w-6xl max-h-[92vh] bg-slate-900 border border-amber-400/25 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+
+      <!-- Header Modal -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-3 px-6 py-4 bg-slate-950/60 border-b border-white/10">
+        <div>
+          <h2 class="text-xl font-black text-amber-300 tracking-wide">Cartelas & Conferência de Bingo</h2>
+          <p class="text-xs text-slate-400">Gere cartelas 5x5 para impressão A4, busque por ID ou marque manualmente para validar vencedores.</p>
+        </div>
+        <button id="btn-close-cards" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Barra de Ações -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-slate-900/90 border-b border-white/10">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="select-card-qty" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/15 text-xs font-bold text-slate-100">
+            <option value="1">1 cartela</option>
+            <option value="2">2 cartelas</option>
+            <option value="4" selected>4 cartelas</option>
+            <option value="6">6 cartelas</option>
+            <option value="10">10 cartelas</option>
+          </select>
+          <button id="btn-generate-cards" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition cursor-pointer">
+            + Gerar Cartelas
+          </button>
+          <button id="btn-print-cards" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition cursor-pointer">
+            Imprimir (A4)
+          </button>
+          <button id="btn-clear-cards" class="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-800/80 border border-rose-500/30 text-rose-200 text-xs font-bold transition cursor-pointer">
+            Limpar Todas
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-white/10">
+            <span class="text-[11px] font-bold text-slate-400">Critério:</span>
+            <select id="select-win-mode" class="bg-transparent text-xs font-bold text-amber-300 outline-none">
+              <option value="linha" class="bg-slate-900">Linha / Coluna / Diagonal (Quina)</option>
+              <option value="cheia" class="bg-slate-900">Cartela Cheia (BINGO!)</option>
+            </select>
+          </div>
+          <input id="input-search-card" type="text" placeholder="Buscar ID (ex: #001)..."
+            class="w-44 px-3 py-2 rounded-xl bg-slate-800 border border-white/15 text-xs text-slate-100 placeholder-slate-400 outline-none focus:border-amber-400" />
+        </div>
+      </div>
+
+      <!-- Grade de Cartelas -->
+      <div id="cards-grid" class="flex-1 overflow-y-auto smooth-scroll p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <!-- Cartelas renderizadas via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMAÇÃO (Sem alert/confirm nativo) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-sm items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-white/15 rounded-2xl p-6 shadow-2xl">
+      <h3 id="confirm-title" class="text-lg font-black text-white mb-2">Confirmar ação</h3>
+      <p id="confirm-message" class="text-sm text-slate-300 mb-6">Tem certeza que deseja continuar?</p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btn-confirm-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">Cancelar</button>
+        <button id="btn-confirm-ok" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white cursor-pointer">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTAINER DE TOASTS -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. CONFIGURAÇÃO E CONSTANTES DO BINGO TRADICIONAL (75 BOLAS)
+    // =========================================================================
+    const LETTER_CONFIG = {
+      B: { min: 1,  max: 15, color: '#2563eb', hex: 0x2563eb, name: 'Azul' },
+      I: { min: 16, max: 30, color: '#dc2626', hex: 0xdc2626, name: 'Vermelho' },
+      N: { min: 31, max: 45, color: '#f97316', hex: 0xf97316, name: 'Laranja' },
+      G: { min: 46, max: 60, color: '#16a34a', hex: 0x16a34a, name: 'Verde' },
+      O: { min: 61, max: 75, color: '#eab308', hex: 0xeab308, name: 'Dourado' },
+    };
+
+    const LETTERS = ['B', 'I', 'N', 'G', 'O'];
+
+    function getLetterForNumber(n) {
+      if (n <= 15) return 'B';
+      if (n <= 30) return 'I';
+      if (n <= 45) return 'N';
+      if (n <= 60) return 'G';
+      return 'O';
+    }
+
+    function getColorForNumber(n) {
+      return LETTER_CONFIG[getLetterForNumber(n)].color;
+    }
+
+    // Estado global do jogo
+    const state = {
+      drawn: [],
+      drawnSet: new Set(),
+      isAnimating: false,
+      isFreeSpinning: false,
+      soundEnabled: true,
+      cards: [],
+      winMode: 'linha',
+      nextCardSeq: 1,
+      revealTimeout: null,
+      hatchTimeout: null,
+      freeSpinTimeout: null,
+    };
+
+    function loadSavedCards() {
+      try {
+        const raw = localStorage.getItem('bingo75_cards_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.cards)) {
+            state.cards = parsed.cards;
+            state.nextCardSeq = parsed.nextCardSeq || state.cards.length + 1;
+          }
+        }
+      } catch (e) {
+        console.warn('Erro ao carregar cartelas:', e);
+      }
+    }
+
+    function saveCards() {
+      try {
+        localStorage.setItem('bingo75_cards_v1', JSON.stringify({
+          cards: state.cards,
+          nextCardSeq: state.nextCardSeq,
+        }));
+      } catch (e) {
+        console.warn('Erro ao salvar cartelas:', e);
+      }
+    }
+
+    // =========================================================================
+    // 2. SISTEMA DE ÁUDIO SINTETIZADO (Web Audio API — GLOBO, CALHA E SORTEIO)
+    // =========================================================================
+    class BingoAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.lastClackTime = 0;
+        this.noiseBuffer = null;
+
+        // Nós contínuos do giro do globo (eixo metálico + chocalho de bolinhas)
+        this.spinGraphReady = false;
+        this.spinMasterGain = null;
+        this.rumbleFilter = null;
+        this.whirOsc = null;
+        this.whirGain = null;
+        this.lfoOsc = null;
+        this.lfoGain = null;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+            this._createNoiseBuffer();
+            this._setupGlobeSpinGraph();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      _createNoiseBuffer() {
+        const sampleRate = this.ctx.sampleRate;
+        const length = sampleRate * 2;
+        const buffer = this.ctx.createBuffer(1, length, sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        this.noiseBuffer = buffer;
+      }
+
+      _setupGlobeSpinGraph() {
+        if (!this.ctx || !this.noiseBuffer || this.spinGraphReady) return;
+        const now = this.ctx.currentTime;
+
+        // 1. Ruído filtrado simulando bolinhas pesadas rolando na gaiola de latão
+        const noiseSrc = this.ctx.createBufferSource();
+        noiseSrc.buffer = this.noiseBuffer;
+        noiseSrc.loop = true;
+
+        this.rumbleFilter = this.ctx.createBiquadFilter();
+        this.rumbleFilter.type = 'bandpass';
+        this.rumbleFilter.frequency.setValueAtTime(340, now);
+        this.rumbleFilter.Q.setValueAtTime(1.4, now);
+
+        const rumbleGain = this.ctx.createGain();
+        rumbleGain.gain.setValueAtTime(0.65, now);
+
+        // Modulação rítmica ligada à passagem das 4 pás/aletas
+        this.lfoOsc = this.ctx.createOscillator();
+        this.lfoOsc.type = 'sine';
+        this.lfoOsc.frequency.setValueAtTime(2.0, now);
+
+        this.lfoGain = this.ctx.createGain();
+        this.lfoGain.gain.setValueAtTime(0.28, now);
+        this.lfoOsc.connect(this.lfoGain);
+        this.lfoGain.connect(rumbleGain.gain);
+
+        // 2. Zumbido mecânico grave do eixo/gaiola metálica girando
+        this.whirOsc = this.ctx.createOscillator();
+        this.whirOsc.type = 'triangle';
+        this.whirOsc.frequency.setValueAtTime(72, now);
+
+        const whirFilter = this.ctx.createBiquadFilter();
+        whirFilter.type = 'lowpass';
+        whirFilter.frequency.setValueAtTime(240, now);
+
+        this.whirGain = this.ctx.createGain();
+        this.whirGain.gain.setValueAtTime(0.18, now);
+
+        // Ganho mestre contínuo (começa em 0)
+        this.spinMasterGain = this.ctx.createGain();
+        this.spinMasterGain.gain.setValueAtTime(0.0001, now);
+
+        noiseSrc.connect(this.rumbleFilter);
+        this.rumbleFilter.connect(rumbleGain);
+        rumbleGain.connect(this.spinMasterGain);
+
+        this.whirOsc.connect(whirFilter);
+        whirFilter.connect(this.whirGain);
+        this.whirGain.connect(this.spinMasterGain);
+
+        this.spinMasterGain.connect(this.ctx.destination);
+
+        noiseSrc.start(now);
+        this.whirOsc.start(now);
+        this.lfoOsc.start(now);
+        this.spinGraphReady = true;
+      }
+
+      // Atualiza em tempo real o som contínuo do globo conforme a velocidade angular
+      updateGlobeSpin(angularVel, activeBallsCount = 75) {
+        if (!this.spinGraphReady || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const speed = Math.abs(angularVel);
+
+        if (!this.enabled || speed < 0.45 || activeBallsCount <= 0) {
+          this.spinMasterGain.gain.setTargetAtTime(0.0001, now, 0.08);
+          return;
+        }
+
+        const speedNorm = Math.min(1, (speed - 0.45) / 5.8);
+        const ballFactor = 0.35 + 0.65 * Math.min(1, activeBallsCount / 30);
+        const targetGain = speedNorm * 0.14 * ballFactor;
+
+        this.spinMasterGain.gain.setTargetAtTime(targetGain, now, 0.06);
+        this.rumbleFilter.frequency.setTargetAtTime(240 + speedNorm * 460, now, 0.08);
+        this.whirOsc.frequency.setTargetAtTime(58 + speedNorm * 68, now, 0.08);
+        // 4 pás por volta => frequência de modulação proporcional à velocidade angular
+        this.lfoOsc.frequency.setTargetAtTime(Math.max(1.2, (speed / (Math.PI * 2)) * 4), now, 0.08);
+      }
+
+      setEnabled(val) {
+        this.enabled = val;
+        if (!val && this.spinGraphReady && this.ctx) {
+          this.spinMasterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.04);
+        }
+      }
+
+      // Clique mecânico da manivela / acionamento do giro ou sorteio
+      playCrankEngage(isDraw = true) {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const clicks = isDraw ? [0, 0.065, 0.13] : [0, 0.075];
+        clicks.forEach((offset, idx) => {
+          const t = now + offset;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const base = isDraw ? 340 + idx * 95 : 260 + idx * 50;
+          osc.frequency.setValueAtTime(base, t);
+          osc.frequency.exponentialRampToValueAtTime(120, t + 0.045);
+
+          gain.gain.setValueAtTime(0.11, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.06);
+        });
+      }
+
+      // Som encorpado de colisão de bolinhas mais pesadas (resina fenólica contra latão/bola)
+      playBallClack(intensity = 0.5) {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastClackTime < 0.028) return;
+        this.lastClackTime = now;
+
+        const osc = this.ctx.createOscillator();
+        const bodyOsc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const filter = this.ctx.createBiquadFilter();
+
+        // Transiente seco + corpo mais grave para sensação de peso
+        osc.type = 'triangle';
+        const baseFreq = 460 + Math.random() * 340;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(145, now + 0.042);
+
+        bodyOsc.type = 'sine';
+        bodyOsc.frequency.setValueAtTime(195 + Math.random() * 85, now);
+        bodyOsc.frequency.exponentialRampToValueAtTime(85, now + 0.05);
+
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(920 + Math.random() * 480, now);
+        filter.Q.setValueAtTime(2.0, now);
+
+        const vol = Math.min(0.18, Math.max(0.025, intensity * 0.14));
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        bodyOsc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        bodyOsc.start(now);
+        osc.stop(now + 0.06);
+        bodyOsc.stop(now + 0.06);
+      }
+
+      // Trava metálica da portinhola abrindo ou fechando
+      playHatchClick(isOpening = true) {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        const f1 = isOpening ? 240 : 460;
+        const f2 = isOpening ? 560 : 170;
+        osc.frequency.setValueAtTime(f1, now);
+        osc.frequency.exponentialRampToValueAtTime(f2, now + 0.075);
+
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(980, now);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      }
+
+      // Rolagem metálica da bolinha descendo pela calha
+      playChuteRoll() {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+
+        // 1. Atrito metálico contínuo curto durante a descida
+        if (this.noiseBuffer) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(780, now);
+          filter.frequency.linearRampToValueAtTime(1450, now + 0.55);
+          filter.Q.setValueAtTime(3.2, now);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.09, now + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(now);
+          src.stop(now + 0.68);
+        }
+
+        // 2. Toques metálicos acelerando na calha
+        const delays = [0.02, 0.15, 0.27, 0.38, 0.48];
+        delays.forEach((d, idx) => {
+          const t = now + d;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const freq = 420 + idx * 65;
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.52, t + 0.065);
+          gain.gain.setValueAtTime(0.095, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.08);
+        });
+      }
+
+      // Impacto amortecido da bolinha pesada caindo na bandeja de veludo
+      playTrayLand() {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const bounces = [
+          { t: 0.0, f: 165, vol: 0.22 },
+          { t: 0.14, f: 150, vol: 0.10 },
+          { t: 0.24, f: 140, vol: 0.04 },
+        ];
+        bounces.forEach(b => {
+          const t = now + b.t;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(b.f, t);
+          osc.frequency.exponentialRampToValueAtTime(58, t + 0.08);
+          gain.gain.setValueAtTime(b.vol, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.10);
+        });
+      }
+
+      // Acorde festivo brilhante ao revelar a bola sorteada
+      playRevealChime() {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const t = now + i * 0.06;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.16, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.78);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.82);
+        });
+      }
+
+      // Fanfarra de comemoração ao confirmar BINGO!
+      playBingoFanfare() {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const seq = [
+          { f: 523.25, t: 0.00, d: 0.18 },
+          { f: 659.25, t: 0.16, d: 0.18 },
+          { f: 783.99, t: 0.32, d: 0.18 },
+          { f: 1046.50, t: 0.48, d: 0.75 },
+          { f: 783.99, t: 0.48, d: 0.75 },
+          { f: 659.25, t: 0.48, d: 0.75 },
+        ];
+        seq.forEach(n => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(2200, now + n.t);
+          osc.frequency.setValueAtTime(n.f, now + n.t);
+          gain.gain.setValueAtTime(0.001, now + n.t);
+          gain.gain.linearRampToValueAtTime(0.09, now + n.t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + n.t);
+          osc.stop(now + n.t + n.d + 0.05);
+        });
+      }
+    }
+
+    const audio = new BingoAudio();
+    // Garante desbloqueio do AudioContext na primeira interação (PC e celular)
+    const unlockOnce = () => {
+      audio.unlock();
+      window.removeEventListener('pointerdown', unlockOnce);
+      window.removeEventListener('keydown', unlockOnce);
+    };
+    window.addEventListener('pointerdown', unlockOnce, { passive: true });
+    window.addEventListener('keydown', unlockOnce);
+
+    // =========================================================================
+    // 3. CENA 3D REALISTA E DE FESTA (THREE.JS)
+    // =========================================================================
+    const container = document.getElementById('canvas-wrapper');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070a14);
+    scene.fog = new THREE.FogExp2(0x070a14, 0.028);
+
+    const camera = new THREE.PerspectiveCamera(40, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 100);
+    const DEFAULT_CAM_POS = new THREE.Vector3(0.4, 3.6, 13.8);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 1.35, 0);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.copy(DEFAULT_CAM_TARGET);
+    controls.minDistance = 6.5;
+    controls.maxDistance = 26;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.minPolarAngle = 0.25;
+
+    function applyResponsiveCamera(resetOrbit = false) {
+      if (!container) return;
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      const aspect = w / Math.max(1, h);
+
+      camera.aspect = aspect;
+
+      if (aspect < 0.85) {
+        const zoomFactor = Math.max(1.0, 0.95 / aspect);
+        camera.fov = 48;
+        DEFAULT_CAM_POS.set(0.2, 3.4, Math.min(22.5, 16.5 * zoomFactor));
+        DEFAULT_CAM_TARGET.set(0, 1.1, 0.25);
+        controls.maxDistance = 28;
+      } else if (aspect < 1.25) {
+        camera.fov = 44;
+        DEFAULT_CAM_POS.set(0.3, 3.5, 15.8);
+        DEFAULT_CAM_TARGET.set(0, 1.2, 0.15);
+        controls.maxDistance = 25;
+      } else {
+        camera.fov = 40;
+        DEFAULT_CAM_POS.set(0.4, 3.6, 13.8);
+        DEFAULT_CAM_TARGET.set(0, 1.35, 0);
+        controls.maxDistance = 22;
+      }
+
+      if (resetOrbit) {
+        camera.position.copy(DEFAULT_CAM_POS);
+        controls.target.copy(DEFAULT_CAM_TARGET);
+      }
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      controls.update();
+    }
+
+    applyResponsiveCamera(true);
+
+    // Iluminação de estúdio + luzes de festa
+    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.55);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight(0xfef3c7, 0x0f172a, 0.65);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
+    keyLight.position.set(6, 11, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 30;
+    keyLight.shadow.camera.left = -8;
+    keyLight.shadow.camera.right = 8;
+    keyLight.shadow.camera.top = 8;
+    keyLight.shadow.camera.bottom = -6;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.95);
+    rimLight.position.set(-7, 6, -6);
+    scene.add(rimLight);
+
+    const partyLightSpecs = [
+      { color: 0xf59e0b, radius: 6.5, y: 4.5, speed: 0.45, angle: 0 },
+      { color: 0xec4899, radius: 7.2, y: 3.2, speed: -0.35, angle: 2.1 },
+      { color: 0x38bdf8, radius: 6.8, y: 5.0, speed: 0.30, angle: 4.2 },
+    ];
+    const partyLights = partyLightSpecs.map(spec => {
+      const light = new THREE.PointLight(spec.color, 18, 22, 1.8);
+      light.position.set(Math.cos(spec.angle) * spec.radius, spec.y, Math.sin(spec.angle) * spec.radius);
+      scene.add(light);
+      return { ...spec, light };
+    });
+
+    // Materiais principais
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xd4a44a,
+      metalness: 0.88,
+      roughness: 0.24,
+    });
+    const chromeMat = new THREE.MeshStandardMaterial({
+      color: 0xdbe4ee,
+      metalness: 0.92,
+      roughness: 0.18,
+    });
+    const darkWoodMat = new THREE.MeshStandardMaterial({
+      color: 0x3b2314,
+      metalness: 0.12,
+      roughness: 0.48,
+    });
+    const velvetRedMat = new THREE.MeshStandardMaterial({
+      color: 0x7f1d1d,
+      metalness: 0.04,
+      roughness: 0.88,
+    });
+
+    // Chão / Palco
+    const stageGeo = new THREE.CylinderGeometry(16, 16, 0.4, 64);
+    const stageMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a,
+      metalness: 0.45,
+      roughness: 0.32,
+    });
+    const stageMesh = new THREE.Mesh(stageGeo, stageMat);
+    stageMesh.position.y = -2.0;
+    stageMesh.receiveShadow = true;
+    scene.add(stageMesh);
+
+    const stageRing = new THREE.Mesh(
+      new THREE.TorusGeometry(6.2, 0.04, 16, 100),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.35 })
+    );
+    stageRing.rotation.x = Math.PI / 2;
+    stageRing.position.y = -1.78;
+    scene.add(stageRing);
+
+    // Bokeh luminoso festivo ao fundo
+    const bokehGroup = new THREE.Group();
+    const bokehGeo = new THREE.SphereGeometry(0.14, 10, 10);
+    const bokehColors = [0xf59e0b, 0x38bdf8, 0xf43f5e, 0x22c55e, 0xa855f7];
+    const bokehMats = bokehColors.map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.28 }));
+    for (let i = 0; i < 36; i++) {
+      const mat = bokehMats[i % bokehMats.length];
+      const sprite = new THREE.Mesh(bokehGeo, mat);
+      const angle = (i / 36) * Math.PI * 2 + Math.random() * 0.4;
+      const dist = 9 + Math.random() * 7;
+      const baseY = -0.5 + Math.random() * 8.5;
+      sprite.position.set(Math.cos(angle) * dist, baseY, -4 - Math.random() * 9);
+      const scale = 0.6 + Math.random() * 1.6;
+      sprite.scale.setScalar(scale);
+      sprite.userData = { baseY, speed: 0.6 + Math.random() * 0.8, phase: Math.random() * Math.PI * 2 };
+      bokehGroup.add(sprite);
+    }
+    scene.add(bokehGroup);
+
+    // Redimensionamento responsivo robusto
+    let lastAspectBucket = (container.clientWidth / Math.max(1, container.clientHeight)) < 0.85 ? 'portrait' : 'landscape';
+    function handleContainerResize() {
+      if (!container) return;
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      const bucket = (w / Math.max(1, h)) < 0.85 ? 'portrait' : 'landscape';
+      const switchedOrientation = bucket !== lastAspectBucket;
+      lastAspectBucket = bucket;
+      applyResponsiveCamera(switchedOrientation);
+    }
+
+    window.addEventListener('resize', handleContainerResize);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => applyResponsiveCamera(true), 180);
+    });
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(handleContainerResize);
+      ro.observe(container);
+    }
+
+    // =========================================================================
+    // 4. PEDESTAL, GLOBO ARAMADO, MANIVELA, CALHA E BANDEJA DE VELUDO
+    // =========================================================================
+    const GLOBE_CENTER = new THREE.Vector3(0, 2.35, 0);
+    const GLOBE_RADIUS = 2.65;
+    const BALL_RADIUS = 0.26;
+
+    const baseGroup = new THREE.Group();
+    const basePlinth = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.55, 4.4), darkWoodMat);
+    basePlinth.position.set(0, -1.52, 0.4);
+    basePlinth.castShadow = true;
+    basePlinth.receiveShadow = true;
+    baseGroup.add(basePlinth);
+
+    const baseTrim = new THREE.Mesh(new THREE.BoxGeometry(7.35, 0.1, 4.55), brassMat);
+    baseTrim.position.set(0, -1.24, 0.4);
+    baseGroup.add(baseTrim);
+
+    [-3.1, 3.1].forEach(x => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 3.9, 16), brassMat);
+      leg.position.set(x, 0.55, 0);
+      leg.castShadow = true;
+      baseGroup.add(leg);
+
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 0.22, 20), brassMat);
+      foot.position.set(x, -1.12, 0);
+      baseGroup.add(foot);
+
+      const hub = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 20), brassMat);
+      hub.position.set(x, GLOBE_CENTER.y, 0);
+      baseGroup.add(hub);
+    });
+    scene.add(baseGroup);
+
+    const globeGroup = new THREE.Group();
+    globeGroup.position.copy(GLOBE_CENTER);
+    scene.add(globeGroup);
+
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6.6, 16), chromeMat);
+    axle.rotation.z = Math.PI / 2;
+    globeGroup.add(axle);
+
+    // 4 Pás/Aletas internas de latão (Scoop Baffles)
+    const NUM_BAFFLES = 4;
+    const BAFFLE_WIDTH = 3.2;
+    const BAFFLE_DEPTH = 0.62;
+    const BAFFLE_THICKNESS = 0.06;
+    const BAFFLE_RADIAL_POS = GLOBE_RADIUS - BAFFLE_DEPTH * 0.5 - 0.06;
+
+    for (let i = 0; i < NUM_BAFFLES; i++) {
+      const angle = (i / NUM_BAFFLES) * Math.PI * 2;
+      const baffle = new THREE.Mesh(
+        new THREE.BoxGeometry(BAFFLE_WIDTH, BAFFLE_THICKNESS, BAFFLE_DEPTH),
+        brassMat
+      );
+      baffle.position.set(0, Math.sin(angle) * BAFFLE_RADIAL_POS, Math.cos(angle) * BAFFLE_RADIAL_POS);
+      baffle.rotation.x = -angle;
+      baffle.castShadow = true;
+      baffle.receiveShadow = true;
+      globeGroup.add(baffle);
+    }
+
+    // Anéis meridianos e paralelos
+    const numMeridians = 10;
+    for (let i = 0; i < numMeridians; i++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(GLOBE_RADIUS, 0.036, 10, 64), brassMat);
+      ring.rotation.y = (i / numMeridians) * Math.PI;
+      ring.castShadow = true;
+      globeGroup.add(ring);
+    }
+    [-0.55, 0, 0.55].forEach(f => {
+      const r = Math.sqrt(Math.max(0.01, 1 - f * f)) * GLOBE_RADIUS;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.038, 10, 64), brassMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = f * GLOBE_RADIUS;
+      ring.castShadow = true;
+      globeGroup.add(ring);
+    });
+
+    const glassShell = new THREE.Mesh(
+      new THREE.SphereGeometry(GLOBE_RADIUS - 0.03, 36, 36),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.06,
+        roughness: 0.08,
+        metalness: 0.05,
+        clearcoat: 1.0,
+        depthWrite: false,
+      })
+    );
+    globeGroup.add(glassShell);
+
+    const crankGroup = new THREE.Group();
+    crankGroup.position.set(3.3, GLOBE_CENTER.y, 0);
+    const crankArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.35, 0.14), brassMat);
+    crankArm.position.set(0.08, 0.65, 0);
+    crankGroup.add(crankArm);
+    const crankHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.72, 16), darkWoodMat);
+    crankHandle.rotation.z = Math.PI / 2;
+    crankHandle.position.set(0.42, 1.25, 0);
+    crankGroup.add(crankHandle);
+    scene.add(crankGroup);
+
+    // Calha curva metálica
+    const chuteCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, GLOBE_CENTER.y - GLOBE_RADIUS + 0.15, 0.55),
+      new THREE.Vector3(0, -0.15, 1.85),
+      new THREE.Vector3(0, -0.78, 2.95),
+      new THREE.Vector3(0, -0.96, 3.65),
+    ]);
+
+    const HATCH_LOCAL_POS = new THREE.Vector3(0, -GLOBE_RADIUS + 0.05, 0.42);
+    const HATCH_OPEN_RADIUS = 0.58;
+
+    const hatchRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.42, 0.055, 12, 32),
+      chromeMat
+    );
+    hatchRing.position.copy(GLOBE_CENTER).add(HATCH_LOCAL_POS);
+    hatchRing.rotation.x = Math.PI / 2 - 0.15;
+    scene.add(hatchRing);
+
+    const hatchPivot = new THREE.Group();
+    hatchPivot.position.set(
+      GLOBE_CENTER.x,
+      GLOBE_CENTER.y + HATCH_LOCAL_POS.y,
+      GLOBE_CENTER.z + HATCH_LOCAL_POS.z - 0.42
+    );
+    const hatchDoor = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.40, 0.40, 0.05, 24),
+      brassMat
+    );
+    hatchDoor.position.set(0, 0, 0.42);
+    hatchDoor.castShadow = true;
+    hatchPivot.add(hatchDoor);
+    scene.add(hatchPivot);
+
+    const chuteTube = new THREE.Mesh(
+      new THREE.TubeGeometry(chuteCurve, 28, 0.34, 12, false),
+      new THREE.MeshStandardMaterial({
+        color: 0xcbd5e1,
+        metalness: 0.85,
+        roughness: 0.25,
+        transparent: true,
+        opacity: 0.58,
+      })
+    );
+    chuteTube.castShadow = true;
+    scene.add(chuteTube);
+
+    // Bandeja coletora de veludo vermelho
+    const trayGroup = new THREE.Group();
+    trayGroup.position.set(0, -1.16, 3.85);
+    const trayFrame = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 1.25), brassMat);
+    trayFrame.castShadow = true;
+    trayFrame.receiveShadow = true;
+    trayGroup.add(trayFrame);
+    const trayVelvet = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.08, 1.02), velvetRedMat);
+    trayVelvet.position.y = 0.09;
+    trayVelvet.receiveShadow = true;
+    trayGroup.add(trayVelvet);
+    scene.add(trayGroup);
+
+    // =========================================================================
+    // 5. TEXTURAS E INICIALIZAÇÃO DAS 75 BOLINHAS 3D
+    // =========================================================================
+    const sharedBallGeo = new THREE.SphereGeometry(BALL_RADIUS, 24, 24);
+    const balls = [];
+    const activeBallsBuffer = [];
+
+    function createBallTexture(num) {
+      const letter = getLetterForNumber(num);
+      const color = getColorForNumber(num);
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 512, 256);
+
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, 'rgba(255,255,255,0.22)');
+      grad.addColorStop(0.5, 'rgba(255,255,255,0.0)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.28)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 256);
+
+      [128, 384].forEach(cx => {
+        ctx.beginPath();
+        ctx.arc(cx, 128, 72, 0, Math.PI * 2);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fill();
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = color;
+        ctx.font = '900 38px Inter, Arial, sans-serif';
+        ctx.fillText(letter, cx, 98);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 66px Inter, Arial, sans-serif';
+        ctx.fillText(String(num), cx, 144);
+      });
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function buildBallsOnce() {
+      for (let num = 1; num <= 75; num++) {
+        const tex = createBallTexture(num);
+        const mat = new THREE.MeshPhysicalMaterial({
+          map: tex,
+          roughness: 0.16,
+          metalness: 0.05,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.08,
+        });
+        const mesh = new THREE.Mesh(sharedBallGeo, mat);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+
+        balls.push({
+          number: num,
+          mesh,
+          inGlobe: true,
+          onChute: false,
+          inTray: false,
+          chuteT: 0,
+          chuteSpeed: 0,
+          trayBounceTime: 0,
+          localPos: new THREE.Vector3(),
+          vel: new THREE.Vector3(),
+          angVel: new THREE.Vector3(),
+          quat: new THREE.Quaternion(),
+        });
+      }
+    }
+
+    function initBalls() {
+      if (balls.length === 0) {
+        buildBallsOnce();
+      }
+      const maxR = GLOBE_RADIUS - BALL_RADIUS - 0.32;
+      balls.forEach((b, idx) => {
+        b.inGlobe = true;
+        b.onChute = false;
+        b.inTray = false;
+        b.chuteT = 0;
+        b.chuteSpeed = 0;
+        b.trayBounceTime = 0;
+
+        const layer = Math.floor(idx / 15);
+        const angle = (idx % 15) * ((Math.PI * 2) / 15) + layer * 0.45;
+        const r = 0.45 + (idx % 3) * 0.48;
+        const y = -1.6 + layer * 0.48;
+        b.localPos.set(
+          Math.cos(angle) * Math.min(r, maxR * 0.7),
+          Math.max(-maxR * 0.78, Math.min(maxR * 0.4, y)),
+          Math.sin(angle) * Math.min(r, maxR * 0.7)
+        );
+        b.vel.set((Math.random() - 0.5) * 0.25, 0, (Math.random() - 0.5) * 0.25);
+        b.angVel.set(0, 0, 0);
+        b.quat.setFromEuler(new THREE.Euler(Math.random() * 0.5, Math.random() * Math.PI * 2, 0));
+        b.mesh.position.copy(GLOBE_CENTER).add(b.localPos);
+        b.mesh.quaternion.copy(b.quat);
+      });
+    }
+
+    // =========================================================================
+    // 6. SISTEMA DE CONFETES 3D (REUTILIZANDO GEOMETRIA E MATERIAIS)
+    // =========================================================================
+    const confettiParticles = [];
+    const confettiGeo = new THREE.PlaneGeometry(0.14, 0.08);
+    const confettiColors = [0xf59e0b, 0x2563eb, 0xdc2626, 0x16a34a, 0xec4899, 0x38bdf8, 0xfef08a];
+    const confettiMats = confettiColors.map(c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
+
+    function burstConfetti(count = 70, origin = new THREE.Vector3(0, 1.0, 3.6)) {
+      for (let i = 0; i < count; i++) {
+        const mat = confettiMats[Math.floor(Math.random() * confettiMats.length)];
+        const mesh = new THREE.Mesh(confettiGeo, mat);
+        mesh.position.copy(origin);
+        mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+        scene.add(mesh);
+
+        confettiParticles.push({
+          mesh,
+          life: 1.8 + Math.random() * 1.4,
+          vel: new THREE.Vector3(
+            (Math.random() - 0.5) * 6.5,
+            3.2 + Math.random() * 4.8,
+            (Math.random() - 0.5) * 5.0
+          ),
+          rotVel: new THREE.Vector3(
+            (Math.random() - 0.5) * 12,
+            (Math.random() - 0.5) * 12,
+            (Math.random() - 0.5) * 12
+          ),
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. REFERÊNCIAS DE UI
+    // =========================================================================
+    const ui = {
+      boardGrid: document.getElementById('board-grid'),
+      boardGridMobile: document.getElementById('board-grid-mobile'),
+      hudLastBall: document.getElementById('hud-last-ball'),
+      hudLastLetter: document.getElementById('hud-last-letter'),
+      hudLastNumber: document.getElementById('hud-last-number'),
+      hudLastFive: document.getElementById('hud-last-five'),
+      hudCounter: document.getElementById('hud-counter'),
+      statusBadge: document.getElementById('status-badge'),
+      mobileStatusPill: document.getElementById('mobile-status-pill'),
+      btnDraw: document.getElementById('btn-draw'),
+      btnDrawText: document.getElementById('btn-draw-text'),
+      btnSpinOnly: document.getElementById('btn-spin-only'),
+      btnSpinOnlyText: document.getElementById('btn-spin-only-text'),
+      iconSpinOnly: document.getElementById('icon-spin-only'),
+      btnUndo: document.getElementById('btn-undo'),
+      btnReset: document.getElementById('btn-reset'),
+      btnCards: document.getElementById('btn-cards'),
+      btnSound: document.getElementById('btn-sound'),
+      iconSoundOn: document.getElementById('icon-sound-on'),
+      iconSoundOff: document.getElementById('icon-sound-off'),
+      btnFullscreen: document.getElementById('btn-fullscreen'),
+      btnResetCam: document.getElementById('btn-reset-cam'),
+      revealOverlay: document.getElementById('reveal-overlay'),
+      revealCard: document.getElementById('reveal-card'),
+      revealBall: document.getElementById('reveal-ball'),
+      revealLetter: document.getElementById('reveal-letter'),
+      revealNumber: document.getElementById('reveal-number'),
+      btnCloseReveal: document.getElementById('btn-close-reveal'),
+      boardDrawer: document.getElementById('board-drawer'),
+      boardDrawerBackdrop: document.getElementById('board-drawer-backdrop'),
+      btnOpenBoardDrawer: document.getElementById('btn-open-board-drawer'),
+      btnCloseBoardDrawer: document.getElementById('btn-close-board-drawer'),
+      cardsModal: document.getElementById('cards-modal'),
+      btnCloseCards: document.getElementById('btn-close-cards'),
+      btnGenerateCards: document.getElementById('btn-generate-cards'),
+    };
+
+    function syncMobileStatus(text, colorClass = 'text-emerald-300') {
+      if (ui.mobileStatusPill) {
+        ui.mobileStatusPill.textContent = text;
+        ui.mobileStatusPill.className = `sm:hidden inline-block text-[9px] font-bold leading-tight mt-0.5 ${colorClass}`;
+      }
+    }
+
+    // =========================================================================
+    // 8. MOTOR DE FÍSICA REALISTA (BOLAS MAIS PESADAS, ALETAS, QUATERNIONS)
+    // =========================================================================
+    let globeAngularVel = 0.22;
+    let targetAngularVel = 0.22;
+    let activeChuteBall = null;
+    let trayCount = 0;
+
+    let hatchOpen = false;
+    let hatchAngle = 0;
+    let hatchOpenTime = 0;
+
+    let physicsAccumulator = 0;
+    const FIXED_DT = 1 / 60;
+    const SUB_STEPS = 5;
+
+    const _vNormal = new THREE.Vector3();
+    const _vTangent = new THREE.Vector3();
+    const _vRelVel = new THREE.Vector3();
+    const _vAxis = new THREE.Vector3();
+    const _qStep = new THREE.Quaternion();
+    const _vBaffleNormal = new THREE.Vector3();
+    const _vBaffleDir = new THREE.Vector3();
+    const _vWallVel = new THREE.Vector3();
+    const _vCross = new THREE.Vector3();
+
+    function setHatchOpen(open) {
+      if (hatchOpen === open) return;
+      hatchOpen = open;
+      audio.playHatchClick(open);
+      if (open) {
+        hatchOpenTime = 0;
+        ui.btnDrawText.textContent = 'Portinhola Aberta...';
+        ui.statusBadge.textContent = 'Portinhola aberta — aguardando bolinha...';
+        ui.statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40';
+        syncMobileStatus('Portinhola aberta...', 'text-amber-300');
+      }
+    }
+
+    function stepSinglePhysicsSubstep(subDt, activeBalls) {
+      // Inércia pesada do tambor de latão carregado de bolinhas
+      const inertiaRate = Math.abs(targetAngularVel) > Math.abs(globeAngularVel) ? 1.85 : 0.85;
+      globeAngularVel += (targetAngularVel - globeAngularVel) * Math.min(1, subDt * inertiaRate);
+      globeGroup.rotation.x += globeAngularVel * subDt;
+      crankGroup.rotation.x += globeAngularVel * subDt;
+
+      const targetHatchAngle = hatchOpen ? 1.38 : 0;
+      hatchAngle += (targetHatchAngle - hatchAngle) * Math.min(1, subDt * 12);
+      hatchPivot.rotation.x = hatchAngle;
+
+      if (hatchOpen) {
+        hatchOpenTime += subDt;
+      }
+
+      // Parâmetros ajustados para bolinhas mais pesadas (resina fenólica densa)
+      const gravity = -18.6;       // Mais peso / queda mais firme
+      const innerR = GLOBE_RADIUS - BALL_RADIUS - 0.07;
+      const restitutionWall = 0.30; // Quique menor e mais seco contra o latão
+      const restitutionBall = 0.34; // Impacto mais sólido bola-bola
+      const frictionWall = 0.46;    // Maior aderência ao girar e rolar
+      const frictionBall = 0.30;
+      const rollingDrag = 0.992;    // Assentam com mais peso quando o globo freia
+      const airDrag = 0.9990;       // Menor resistência relativa do ar (mais massa)
+      const invBallR = 1 / BALL_RADIUS;
+
+      const globeRotX = globeGroup.rotation.x;
+      const halfBaffleW = BAFFLE_WIDTH * 0.5;
+      const halfBaffleT = BAFFLE_THICKNESS * 0.5 + BALL_RADIUS;
+      const baffleInnerR = GLOBE_RADIUS - BAFFLE_DEPTH - 0.06 - BALL_RADIUS;
+      const baffleOuterR = GLOBE_RADIUS - 0.04;
+
+      // 1. Integração de gravidade, arrasto e detecção da portinhola
+      for (let i = 0; i < activeBalls.length; i++) {
+        const b = activeBalls[i];
+        if (!b.inGlobe) continue;
+
+        b.vel.y += gravity * subDt;
+
+        // Funil suave após 3s aberta para evitar espera excessiva
+        if (hatchOpen && hatchOpenTime > 3.0) {
+          const toHatchX = HATCH_LOCAL_POS.x - b.localPos.x;
+          const toHatchY = HATCH_LOCAL_POS.y - b.localPos.y;
+          const toHatchZ = HATCH_LOCAL_POS.z - b.localPos.z;
+          const pull = Math.min(12.5, (hatchOpenTime - 3.0) * 3.8);
+          const distToHatch = Math.sqrt(toHatchX * toHatchX + toHatchY * toHatchY + toHatchZ * toHatchZ) + 0.01;
+          b.vel.x += (toHatchX / distToHatch) * pull * subDt;
+          b.vel.y += (toHatchY / distToHatch) * pull * subDt;
+          b.vel.z += (toHatchZ / distToHatch) * pull * subDt;
+        }
+
+        b.vel.multiplyScalar(airDrag);
+        b.angVel.multiplyScalar(rollingDrag);
+        b.localPos.addScaledVector(b.vel, subDt);
+
+        if (hatchOpen && !activeChuteBall) {
+          const dx = b.localPos.x - HATCH_LOCAL_POS.x;
+          const dz = b.localPos.z - HATCH_LOCAL_POS.z;
+          const horizDist = Math.sqrt(dx * dx + dz * dz);
+          const inExitZone = horizDist < HATCH_OPEN_RADIUS && b.localPos.y < HATCH_LOCAL_POS.y + 0.42;
+
+          if (inExitZone) {
+            setHatchOpen(false);
+            b.inGlobe = false;
+            b.onChute = true;
+            b.chuteT = 0;
+            b.chuteSpeed = Math.max(0.32, b.vel.length() * 0.14);
+            activeChuteBall = b;
+            targetAngularVel = 0.22;
+
+            ui.btnDrawText.textContent = 'Caindo na calha...';
+            ui.statusBadge.textContent = 'Bolinha caindo na calha!';
+            syncMobileStatus('Caindo na calha...', 'text-amber-300');
+            audio.playChuteRoll();
+            continue;
+          }
+        }
+      }
+
+      // 2. Solver iterativo de colisões (3 iterações para pilha pesada bem estável)
+      const minDist = BALL_RADIUS * 2;
+      const minDistSq = minDist * minDist;
+
+      for (let iter = 0; iter < 3; iter++) {
+        // 2a. Colisão com as 4 aletas móveis e a parede interna
+        for (let i = 0; i < activeBalls.length; i++) {
+          const b = activeBalls[i];
+          if (!b.inGlobe) continue;
+
+          for (let k = 0; k < NUM_BAFFLES; k++) {
+            const angle = globeRotX + (k / NUM_BAFFLES) * Math.PI * 2;
+            const sinA = Math.sin(angle);
+            const cosA = Math.cos(angle);
+
+            _vBaffleDir.set(0, sinA, cosA);
+            _vBaffleNormal.set(0, cosA, -sinA);
+
+            const radialProj = b.localPos.y * _vBaffleDir.y + b.localPos.z * _vBaffleDir.z;
+            if (Math.abs(b.localPos.x) <= halfBaffleW && radialProj >= baffleInnerR && radialProj <= baffleOuterR) {
+              const perpDist = b.localPos.y * _vBaffleNormal.y + b.localPos.z * _vBaffleNormal.z;
+              if (Math.abs(perpDist) < halfBaffleT) {
+                const sign = perpDist >= 0 ? 1 : -1;
+                const push = halfBaffleT - Math.abs(perpDist);
+
+                b.localPos.y += _vBaffleNormal.y * sign * push;
+                b.localPos.z += _vBaffleNormal.z * sign * push;
+
+                _vWallVel.set(0, globeAngularVel * b.localPos.z, -globeAngularVel * b.localPos.y);
+                _vRelVel.copy(b.vel).sub(_vWallVel);
+
+                const vn = _vRelVel.y * (_vBaffleNormal.y * sign) + _vRelVel.z * (_vBaffleNormal.z * sign);
+                if (vn < 0) {
+                  const jn = -(1 + restitutionWall) * vn;
+                  b.vel.y += _vBaffleNormal.y * sign * jn;
+                  b.vel.z += _vBaffleNormal.z * sign * jn;
+
+                  _vTangent.copy(_vRelVel).addScaledVector(_vBaffleNormal, -sign * vn);
+                  const vtLen = _vTangent.length();
+                  if (vtLen > 0.001) {
+                    _vTangent.divideScalar(vtLen);
+                    const jt = Math.min(vtLen * 0.55, jn * frictionWall);
+                    b.vel.addScaledVector(_vTangent, -jt);
+                    _vCross.crossVectors(_vBaffleNormal, _vTangent).multiplyScalar(sign * jt * invBallR * 0.85);
+                    b.angVel.add(_vCross);
+                  }
+                  if (iter === 0 && -vn > 1.7) audio.playBallClack(Math.min(1, -vn / 6.5));
+                }
+              }
+            }
+          }
+
+          const dist = b.localPos.length();
+          if (dist > innerR) {
+            _vNormal.copy(b.localPos).divideScalar(dist);
+            b.localPos.copy(_vNormal).multiplyScalar(innerR);
+
+            _vWallVel.set(0, globeAngularVel * b.localPos.z, -globeAngularVel * b.localPos.y);
+            _vRelVel.copy(b.vel).sub(_vWallVel);
+
+            const vn = _vRelVel.dot(_vNormal);
+            if (vn > 0) {
+              const jn = -(1 + restitutionWall) * vn;
+              b.vel.addScaledVector(_vNormal, jn);
+
+              _vTangent.copy(_vRelVel).addScaledVector(_vNormal, -vn);
+              const vtLen = _vTangent.length();
+              if (vtLen > 0.001) {
+                _vTangent.divideScalar(vtLen);
+                const jt = Math.min(vtLen * 0.55, Math.abs(jn) * frictionWall);
+                b.vel.addScaledVector(_vTangent, -jt);
+                _vCross.crossVectors(_vNormal, _vTangent).multiplyScalar(-jt * invBallR * 0.9);
+                b.angVel.add(_vCross);
+              }
+
+              if (iter === 0 && vn > 1.6) audio.playBallClack(Math.min(1, vn / 7.0));
+            }
+          }
+        }
+
+        // 2b. Colisão bola-bola
+        for (let i = 0; i < activeBalls.length; i++) {
+          const a = activeBalls[i];
+          if (!a.inGlobe) continue;
+          for (let j = i + 1; j < activeBalls.length; j++) {
+            const b = activeBalls[j];
+            if (!b.inGlobe) continue;
+
+            const dx = b.localPos.x - a.localPos.x;
+            const dy = b.localPos.y - a.localPos.y;
+            const dz = b.localPos.z - a.localPos.z;
+            const dSq = dx * dx + dy * dy + dz * dz;
+
+            if (dSq > 0.00001 && dSq < minDistSq) {
+              const d = Math.sqrt(dSq);
+              const nx = dx / d;
+              const ny = dy / d;
+              const nz = dz / d;
+              const overlap = (minDist - d) * 0.5;
+
+              a.localPos.x -= nx * overlap;
+              a.localPos.y -= ny * overlap;
+              a.localPos.z -= nz * overlap;
+              b.localPos.x += nx * overlap;
+              b.localPos.y += ny * overlap;
+              b.localPos.z += nz * overlap;
+
+              const rvx = b.vel.x - a.vel.x;
+              const rvy = b.vel.y - a.vel.y;
+              const rvz = b.vel.z - a.vel.z;
+              const relNormal = rvx * nx + rvy * ny + rvz * nz;
+
+              if (relNormal < 0) {
+                const jn = -(1 + restitutionBall) * relNormal * 0.5;
+                a.vel.x -= jn * nx;
+                a.vel.y -= jn * ny;
+                a.vel.z -= jn * nz;
+                b.vel.x += jn * nx;
+                b.vel.y += jn * ny;
+                b.vel.z += jn * nz;
+
+                _vNormal.set(nx, ny, nz);
+                _vRelVel.set(rvx, rvy, rvz);
+                _vTangent.copy(_vRelVel).addScaledVector(_vNormal, -relNormal);
+                const vtLen = _vTangent.length();
+                if (vtLen > 0.001) {
+                  _vTangent.divideScalar(vtLen);
+                  const jt = Math.min(vtLen * 0.4, jn * frictionBall);
+                  a.vel.addScaledVector(_vTangent, jt * 0.5);
+                  b.vel.addScaledVector(_vTangent, -jt * 0.5);
+
+                  _vCross.crossVectors(_vNormal, _vTangent).multiplyScalar(jt * invBallR * 0.6);
+                  a.angVel.add(_vCross);
+                  b.angVel.sub(_vCross);
+                }
+
+                if (iter === 0 && -relNormal > 1.7) {
+                  audio.playBallClack(Math.min(1, -relNormal / 6.5));
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function stepPhysics(dt) {
+      activeBallsBuffer.length = 0;
+      for (let i = 0; i < balls.length; i++) {
+        if (balls[i].inGlobe) activeBallsBuffer.push(balls[i]);
+      }
+
+      physicsAccumulator += Math.min(dt, 0.05);
+      while (physicsAccumulator >= FIXED_DT) {
+        const subDt = FIXED_DT / SUB_STEPS;
+        for (let s = 0; s < SUB_STEPS; s++) {
+          stepSinglePhysicsSubstep(subDt, activeBallsBuffer);
+        }
+        physicsAccumulator -= FIXED_DT;
+      }
+
+      // Atualiza o áudio contínuo do globo girando em sincronia com a velocidade real
+      audio.updateGlobeSpin(globeAngularVel, activeBallsBuffer.length);
+
+      // Atualizar posição e orientação Quaternion 3D das bolinhas no globo
+      for (let i = 0; i < balls.length; i++) {
+        const b = balls[i];
+        if (!b.inGlobe) continue;
+        b.mesh.position.copy(GLOBE_CENTER).add(b.localPos);
+
+        const omegaLen = b.angVel.length();
+        if (omegaLen > 0.001) {
+          _vAxis.copy(b.angVel).divideScalar(omegaLen);
+          _qStep.setFromAxisAngle(_vAxis, omegaLen * dt);
+          b.quat.premultiply(_qStep).normalize();
+          b.mesh.quaternion.copy(b.quat);
+        }
+      }
+
+      // Animar bolinha pesada descendo pela calha
+      if (activeChuteBall && activeChuteBall.onChute) {
+        const tangent = chuteCurve.getTangentAt(Math.min(0.999, activeChuteBall.chuteT));
+        const slopeAccel = Math.max(0.55, -tangent.y) * 3.1;
+        activeChuteBall.chuteSpeed += slopeAccel * dt;
+        activeChuteBall.chuteT += activeChuteBall.chuteSpeed * dt;
+
+        if (activeChuteBall.chuteT >= 1) {
+          activeChuteBall.chuteT = 1;
+          activeChuteBall.onChute = false;
+          activeChuteBall.inTray = true;
+          activeChuteBall.trayBounceTime = 0.001;
+
+          const slot = (trayCount % 4) - 1.5;
+          trayCount++;
+          activeChuteBall.mesh.position.set(slot * 0.56, -0.82, 3.85);
+          activeChuteBall.quat.identity();
+          activeChuteBall.mesh.quaternion.copy(activeChuteBall.quat);
+
+          audio.playTrayLand();
+
+          const revealedNumber = activeChuteBall.number;
+          activeChuteBall = null;
+          onBallArrivedInTray(revealedNumber);
+        } else {
+          const pos = chuteCurve.getPointAt(activeChuteBall.chuteT);
+          activeChuteBall.mesh.position.copy(pos);
+          _vAxis.set(tangent.z, 0, -tangent.x).normalize();
+          _qStep.setFromAxisAngle(_vAxis, (activeChuteBall.chuteSpeed * dt * 6.5) / BALL_RADIUS);
+          activeChuteBall.quat.premultiply(_qStep).normalize();
+          activeChuteBall.mesh.quaternion.copy(activeChuteBall.quat);
+        }
+      }
+
+      // Quique curto e pesado na bandeja de veludo
+      for (let i = 0; i < balls.length; i++) {
+        const b = balls[i];
+        if (b.inTray && b.trayBounceTime > 0) {
+          b.trayBounceTime += dt;
+          if (b.trayBounceTime < 0.55) {
+            const amp = Math.exp(-b.trayBounceTime * 9.8) * 0.12;
+            const bounceY = Math.abs(Math.sin(b.trayBounceTime * 19)) * amp;
+            b.mesh.position.y = -0.82 + bounceY;
+          } else {
+            b.mesh.position.y = -0.82;
+            b.trayBounceTime = 0;
+          }
+        }
+      }
+
+      // Confetes 3D
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          confettiParticles.splice(i, 1);
+          continue;
+        }
+        p.vel.y -= 6.2 * dt;
+        p.vel.x *= 0.985;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.mesh.rotation.x += p.rotVel.x * dt;
+        p.mesh.rotation.y += p.rotVel.y * dt;
+        p.mesh.rotation.z += p.rotVel.z * dt;
+      }
+    }
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      partyLights.forEach(p => {
+        p.angle += p.speed * dt;
+        p.light.position.set(Math.cos(p.angle) * p.radius, p.y, Math.sin(p.angle) * p.radius);
+      });
+      bokehGroup.children.forEach(s => {
+        s.position.y = s.userData.baseY + Math.sin(elapsed * s.userData.speed + s.userData.phase) * 0.45;
+      });
+
+      stepPhysics(dt);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 9. LÓGICA DE SORTEIO, GIRO LIVRE, HUD, DESFAZER E REINICIAR
+    // =========================================================================
+    function populateBoardGrid(targetEl) {
+      if (!targetEl) return;
+      targetEl.innerHTML = '';
+
+      LETTERS.forEach(letter => {
+        const hdr = document.createElement('div');
+        hdr.className = 'text-center font-black text-sm py-1 rounded-lg text-white shadow-sm';
+        hdr.style.background = LETTER_CONFIG[letter].color;
+        hdr.textContent = letter;
+        targetEl.appendChild(hdr);
+      });
+
+      for (let row = 0; row < 15; row++) {
+        for (let col = 0; col < 5; col++) {
+          const num = col * 15 + row + 1;
+          const isDrawn = state.drawnSet.has(num);
+          const cell = document.createElement('div');
+          cell.textContent = num;
+          cell.className = isDrawn
+            ? 'text-center font-extrabold text-xs xl:text-sm py-1 rounded-md text-white shadow-md transition-all scale-[1.03]'
+            : 'text-center font-semibold text-xs xl:text-sm py-1 rounded-md bg-slate-800/75 text-slate-400 border border-white/5 transition-all';
+          if (isDrawn) {
+            cell.style.background = getColorForNumber(num);
+          }
+          targetEl.appendChild(cell);
+        }
+      }
+    }
+
+    function renderBoard() {
+      populateBoardGrid(ui.boardGrid);
+      populateBoardGrid(ui.boardGridMobile);
+    }
+
+    function updateHUD() {
+      ui.hudCounter.textContent = `${state.drawn.length} / 75`;
+      ui.btnUndo.disabled = state.drawn.length === 0 || state.isAnimating;
+
+      if (state.drawn.length === 0) {
+        ui.hudLastBall.style.background = '#334155';
+        ui.hudLastLetter.textContent = '-';
+        ui.hudLastLetter.style.color = '#64748b';
+        ui.hudLastNumber.textContent = '--';
+        ui.hudLastFive.innerHTML = '<span class="text-xs text-slate-500 italic">Aguardando sorteio...</span>';
+      } else {
+        const last = state.drawn[state.drawn.length - 1];
+        const letter = getLetterForNumber(last);
+        const color = getColorForNumber(last);
+
+        ui.hudLastBall.style.background = color;
+        ui.hudLastLetter.textContent = letter;
+        ui.hudLastLetter.style.color = color;
+        ui.hudLastNumber.textContent = last;
+
+        const lastFive = state.drawn.slice(-6, -1).reverse();
+        if (lastFive.length === 0) {
+          ui.hudLastFive.innerHTML = '<span class="text-xs text-slate-500 italic">Primeira bola sorteada!</span>';
+        } else {
+          ui.hudLastFive.innerHTML = lastFive.map(n => {
+            const c = getColorForNumber(n);
+            return `
+              <div class="w-9 h-9 xl:w-10 xl:h-10 rounded-full flex items-center justify-center font-black text-xs xl:text-sm text-white shadow-md border border-white/25 shrink-0" style="background: ${c}">
+                ${n}
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      renderBoard();
+    }
+
+    function showToast(msg, type = 'info') {
+      const el = document.createElement('div');
+      const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-800';
+      el.className = `${bg} text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xl border border-white/15`;
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function openRevealOverlay(num) {
+      const letter = getLetterForNumber(num);
+      const color = getColorForNumber(num);
+      ui.revealBall.style.background = color;
+      ui.revealLetter.style.color = color;
+      ui.revealLetter.textContent = letter;
+      ui.revealNumber.textContent = num;
+
+      ui.revealOverlay.classList.remove('hidden');
+      ui.revealOverlay.classList.add('flex');
+
+      ui.revealCard.classList.remove('animate-ball-pop');
+      void ui.revealCard.offsetWidth;
+      ui.revealCard.classList.add('animate-ball-pop');
+
+      clearTimeout(state.revealTimeout);
+      state.revealTimeout = setTimeout(closeRevealOverlay, 3600);
+    }
+
+    function closeRevealOverlay() {
+      clearTimeout(state.revealTimeout);
+      ui.revealOverlay.classList.add('hidden');
+      ui.revealOverlay.classList.remove('flex');
+    }
+
+    // Girar o globo sem abrir a portinhola (apenas misturar as bolas)
+    function spinGlobeOnly() {
+      audio.unlock();
+      if (state.isAnimating) return;
+
+      closeRevealOverlay();
+      clearTimeout(state.freeSpinTimeout);
+      state.isFreeSpinning = true;
+
+      ui.iconSpinOnly.classList.add('animate-spin');
+      ui.btnSpinOnlyText.textContent = 'Girando...';
+      ui.statusBadge.textContent = 'Misturando bolas...';
+      ui.statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40';
+      syncMobileStatus('Misturando...', 'text-sky-300');
+
+      audio.playCrankEngage(false);
+      targetAngularVel = 5.6;
+
+      // Impulso moderado compatível com bolinhas mais pesadas
+      balls.forEach(b => {
+        if (b.inGlobe) {
+          b.vel.x += (Math.random() - 0.5) * 2.4;
+          b.vel.y += Math.random() * 1.8;
+          b.vel.z += (Math.random() - 0.5) * 2.4;
+        }
+      });
+
+      state.freeSpinTimeout = setTimeout(() => {
+        state.freeSpinTimeout = null;
+        state.isFreeSpinning = false;
+        ui.iconSpinOnly.classList.remove('animate-spin');
+        ui.btnSpinOnlyText.textContent = 'Girar';
+
+        if (!state.isAnimating) {
+          targetAngularVel = 0.22;
+          ui.statusBadge.textContent = 'Pronto';
+          ui.statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          syncMobileStatus('Pronto', 'text-emerald-300');
+        }
+      }, 2200);
+    }
+
+    function drawNextBall() {
+      audio.unlock();
+      if (state.isAnimating) return;
+      if (state.drawn.length >= 75) {
+        showToast('Todas as 75 bolas já foram sorteadas!', 'info');
+        return;
+      }
+
+      // Se estava em giro livre, cancela o timer e emenda direto no sorteio
+      clearTimeout(state.freeSpinTimeout);
+      state.freeSpinTimeout = null;
+      state.isFreeSpinning = false;
+      ui.iconSpinOnly.classList.remove('animate-spin');
+      ui.btnSpinOnlyText.textContent = 'Girar';
+
+      closeRevealOverlay();
+      clearTimeout(state.hatchTimeout);
+      state.isAnimating = true;
+      ui.btnDraw.disabled = true;
+      ui.btnSpinOnly.disabled = true;
+      ui.btnUndo.disabled = true;
+      ui.btnDrawText.textContent = 'Girando Globo...';
+      ui.statusBadge.textContent = 'Girando globo...';
+      ui.statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40';
+      syncMobileStatus('Girando globo...', 'text-amber-300');
+
+      audio.playCrankEngage(true);
+      targetAngularVel = 6.0;
+
+      // Impulso contido para deixar o peso das bolas e as pás internas fazerem o movimento
+      balls.forEach(b => {
+        if (b.inGlobe) {
+          b.vel.x += (Math.random() - 0.5) * 2.6;
+          b.vel.y += Math.random() * 2.0;
+          b.vel.z += (Math.random() - 0.5) * 2.6;
+        }
+      });
+
+      state.hatchTimeout = setTimeout(() => {
+        state.hatchTimeout = null;
+        if (!state.isAnimating || activeChuteBall) return;
+        targetAngularVel = 1.45;
+        setHatchOpen(true);
+      }, 1350);
+    }
+
+    function onBallArrivedInTray(num) {
+      state.drawn.push(num);
+      state.drawnSet.add(num);
+      state.isAnimating = false;
+      ui.btnDraw.disabled = false;
+      ui.btnSpinOnly.disabled = false;
+      ui.btnDrawText.textContent = state.drawn.length >= 75 ? 'Fim do Jogo' : 'Sortear Bola';
+      ui.statusBadge.textContent = 'Pronto';
+      ui.statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      syncMobileStatus('Pronto', 'text-emerald-300');
+      updateHUD();
+      audio.playRevealChime();
+      burstConfetti(70, new THREE.Vector3(0, 1.0, 3.6));
+      openRevealOverlay(num);
+    }
+
+    function undoLastBall() {
+      if (state.drawn.length === 0 || state.isAnimating) return;
+      const lastNum = state.drawn.pop();
+      state.drawnSet.delete(lastNum);
+      trayCount = Math.max(0, trayCount - 1);
+
+      const ball = balls.find(b => b.number === lastNum);
+      if (ball) {
+        ball.inGlobe = true;
+        ball.inTray = false;
+        ball.onChute = false;
+        ball.chuteT = 0;
+        ball.chuteSpeed = 0;
+        ball.trayBounceTime = 0;
+        ball.localPos.set(0, 0.2, 0);
+        ball.vel.set(0, 0, 0);
+        ball.angVel.set(0, 0, 0);
+        ball.quat.identity();
+        ball.mesh.quaternion.copy(ball.quat);
+        ball.mesh.position.copy(GLOBE_CENTER).add(ball.localPos);
+      }
+
+      updateHUD();
+      showToast(`Bola ${getLetterForNumber(lastNum)}-${lastNum} devolvida ao globo.`);
+    }
+
+    function resetGameConfirmed() {
+      closeRevealOverlay();
+      clearTimeout(state.hatchTimeout);
+      clearTimeout(state.freeSpinTimeout);
+      state.hatchTimeout = null;
+      state.freeSpinTimeout = null;
+      state.drawn = [];
+      state.drawnSet.clear();
+      state.isAnimating = false;
+      state.isFreeSpinning = false;
+      activeChuteBall = null;
+      hatchOpen = false;
+      hatchAngle = 0;
+      hatchOpenTime = 0;
+      trayCount = 0;
+      targetAngularVel = 0.22;
+      initBalls();
+      updateHUD();
+      ui.btnDraw.disabled = false;
+      ui.btnSpinOnly.disabled = false;
+      ui.iconSpinOnly.classList.remove('animate-spin');
+      ui.btnSpinOnlyText.textContent = 'Girar';
+      ui.btnDrawText.textContent = 'Sortear Bola';
+      ui.statusBadge.textContent = 'Pronto';
+      ui.statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      syncMobileStatus('Pronto', 'text-emerald-300');
+      showToast('Jogo reiniciado com todas as 75 bolas!', 'success');
+    }
+
+    // Modal de confirmação customizado
+    let confirmCallback = null;
+    function askConfirm(title, message, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onOk;
+      const m = document.getElementById('confirm-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      document.getElementById('confirm-modal').classList.remove('flex');
+      confirmCallback = null;
+    });
+    document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      document.getElementById('confirm-modal').classList.remove('flex');
+      if (confirmCallback) confirmCallback();
+      confirmCallback = null;
+    });
+
+    // =========================================================================
+    // 10. GERADOR E CONFERÊNCIA DE CARTELAS (5x5 com LIVRE central)
+    // =========================================================================
+    function generateUniqueCardNumbers() {
+      const grid = Array.from({ length: 5 }, () => Array(5).fill(0));
+      LETTERS.forEach((letter, col) => {
+        const { min, max } = LETTER_CONFIG[letter];
+        const pool = [];
+        for (let n = min; n <= max; n++) pool.push(n);
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        for (let row = 0; row < 5; row++) {
+          if (col === 2 && row === 2) {
+            grid[row][col] = 'LIVRE';
+          } else {
+            grid[row][col] = pool[row];
+          }
+        }
+      });
+      return grid;
+    }
+
+    function createCards(qty) {
+      for (let i = 0; i < qty; i++) {
+        const id = '#' + String(state.nextCardSeq++).padStart(3, '0');
+        state.cards.push({
+          id,
+          grid: generateUniqueCardNumbers(),
+          manualMarks: [],
+        });
+      }
+      saveCards();
+      renderCardsModal();
+      showToast(`${qty} cartela(s) gerada(s) com sucesso!`, 'success');
+    }
+
+    function checkCardWin(card, mode) {
+      const marked = (r, c) => {
+        const val = card.grid[r][c];
+        if (val === 'LIVRE') return true;
+        return state.drawnSet.has(val) || card.manualMarks.includes(val);
+      };
+
+      if (mode === 'cheia') {
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            if (!marked(r, c)) return false;
+          }
+        }
+        return true;
+      }
+
+      for (let r = 0; r < 5; r++) {
+        if ([0, 1, 2, 3, 4].every(c => marked(r, c))) return true;
+      }
+      for (let c = 0; c < 5; c++) {
+        if ([0, 1, 2, 3, 4].every(r => marked(r, c))) return true;
+      }
+      if ([0, 1, 2, 3, 4].every(i => marked(i, i))) return true;
+      if ([0, 1, 2, 3, 4].every(i => marked(i, 4 - i))) return true;
+      return false;
+    }
+
+    function renderCardsModal() {
+      const gridEl = document.getElementById('cards-grid');
+      const query = document.getElementById('input-search-card').value.trim().toUpperCase();
+      const filtered = state.cards.filter(c => c.id.includes(query));
+
+      if (filtered.length === 0) {
+        gridEl.innerHTML = `
+          <div class="col-span-full py-12 text-center text-slate-400">
+            <p class="text-sm font-bold">Nenhuma cartela encontrada.</p>
+            <p class="text-xs mt-1">Clique em "+ Gerar Cartelas" para criar novas cartelas 5x5.</p>
+          </div>`;
+        return;
+      }
+
+      gridEl.innerHTML = filtered.map(card => {
+        const isWinner = checkCardWin(card, state.winMode);
+        const cellsHtml = [];
+
+        LETTERS.forEach(l => {
+          cellsHtml.push(`
+            <div class="py-1 text-center font-black text-xs text-white rounded-md" style="background:${LETTER_CONFIG[l].color}">
+              ${l}
+            </div>
+          `);
+        });
+
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            const val = card.grid[r][c];
+            if (val === 'LIVRE') {
+              cellsHtml.push(`
+                <div class="card-cell card-free aspect-square flex items-center justify-center rounded-md bg-amber-500/20 border border-amber-400/40 text-[10px] font-black text-amber-300">
+                  LIVRE
+                </div>
+              `);
+            } else {
+              const autoMarked = state.drawnSet.has(val);
+              const manualMarked = card.manualMarks.includes(val);
+              const cls = autoMarked
+                ? 'marked-auto bg-emerald-500 text-slate-950 font-black shadow-inner border-emerald-300'
+                : manualMarked
+                  ? 'marked-manual bg-amber-400 text-slate-950 font-black border-amber-200'
+                  : 'bg-slate-800/80 text-slate-200 font-bold border-white/10 hover:bg-slate-700';
+
+              cellsHtml.push(`
+                <button data-card-id="${card.id}" data-num="${val}"
+                  class="card-cell aspect-square flex items-center justify-center rounded-md border text-sm transition cursor-pointer ${cls}">
+                  ${val}
+                </button>
+              `);
+            }
+          }
+        }
+
+        return `
+          <div class="bingo-card-print rounded-2xl p-4 bg-slate-950/75 border ${isWinner ? 'border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.35)]' : 'border-white/10'} flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-sm text-amber-300">Cartela ${card.id}</span>
+              ${isWinner
+                ? `<button data-celebrate="${card.id}" class="no-print px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-black animate-pulse cursor-pointer">BINGO! Comemorar</button>`
+                : `<span class="text-[10px] font-semibold text-slate-400">Clique p/ marcar</span>`
+              }
+            </div>
+            <div class="grid grid-cols-5 gap-1">
+              ${cellsHtml.join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      gridEl.querySelectorAll('button[data-card-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cid = btn.getAttribute('data-card-id');
+          const num = parseInt(btn.getAttribute('data-num'), 10);
+          const card = state.cards.find(c => c.id === cid);
+          if (!card) return;
+          const idx = card.manualMarks.indexOf(num);
+          if (idx >= 0) card.manualMarks.splice(idx, 1);
+          else card.manualMarks.push(num);
+          saveCards();
+          renderCardsModal();
+        });
+      });
+
+      gridEl.querySelectorAll('button[data-celebrate]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          audio.unlock();
+          audio.playBingoFanfare();
+          burstConfetti(140, new THREE.Vector3(0, 2.0, 2.0));
+          showToast(`BINGO CONFIRMADO na Cartela ${btn.getAttribute('data-celebrate')}!`, 'success');
+        });
+      });
+    }
+
+    // =========================================================================
+    // 11. EVENTOS DE INTERFACE E ATALHOS DE TECLADO
+    // =========================================================================
+    ui.btnDraw.addEventListener('click', drawNextBall);
+    ui.btnSpinOnly.addEventListener('click', spinGlobeOnly);
+    ui.btnUndo.addEventListener('click', undoLastBall);
+    ui.btnReset.addEventListener('click', () => {
+      askConfirm(
+        'Reiniciar Jogo',
+        'Deseja devolver todas as bolas ao globo e zerar o painel atual? As cartelas salvas serão mantidas.',
+        resetGameConfirmed
+      );
+    });
+    ui.btnCloseReveal.addEventListener('click', closeRevealOverlay);
+    ui.revealOverlay.addEventListener('click', (e) => {
+      if (e.target === ui.revealOverlay) closeRevealOverlay();
+    });
+
+    ui.btnSound.addEventListener('click', () => {
+      audio.unlock();
+      state.soundEnabled = !state.soundEnabled;
+      audio.setEnabled(state.soundEnabled);
+      ui.iconSoundOn.classList.toggle('hidden', !state.soundEnabled);
+      ui.iconSoundOff.classList.toggle('hidden', state.soundEnabled);
+    });
+
+    ui.btnFullscreen.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    ui.btnResetCam.addEventListener('click', () => {
+      applyResponsiveCamera(true);
+    });
+
+    // Modal de Cartelas
+    function openCardsModal() {
+      renderCardsModal();
+      ui.cardsModal.classList.remove('hidden');
+      ui.cardsModal.classList.add('flex');
+    }
+    function closeCardsModal() {
+      ui.cardsModal.classList.add('hidden');
+      ui.cardsModal.classList.remove('flex');
+    }
+    ui.btnCards.addEventListener('click', openCardsModal);
+    ui.btnCloseCards.addEventListener('click', closeCardsModal);
+    ui.cardsModal.addEventListener('click', (e) => {
+      if (e.target === ui.cardsModal) closeCardsModal();
+    });
+
+    ui.btnGenerateCards.addEventListener('click', () => {
+      const qty = parseInt(document.getElementById('select-card-qty').value, 10) || 4;
+      createCards(qty);
+    });
+    document.getElementById('btn-print-cards').addEventListener('click', () => {
+      window.print();
+    });
+    document.getElementById('btn-clear-cards').addEventListener('click', () => {
+      askConfirm('Limpar Cartelas', 'Deseja apagar todas as cartelas salvas?', () => {
+        state.cards = [];
+        state.nextCardSeq = 1;
+        saveCards();
+        renderCardsModal();
+      });
+    });
+    document.getElementById('select-win-mode').addEventListener('change', (e) => {
+      state.winMode = e.target.value;
+      renderCardsModal();
+    });
+    document.getElementById('input-search-card').addEventListener('input', renderCardsModal);
+
+    // Drawer da Grade 1-75 no celular
+    function openBoardDrawer() {
+      ui.boardDrawer.classList.remove('drawer-closed');
+      ui.boardDrawer.classList.add('drawer-open');
+      ui.boardDrawerBackdrop.classList.remove('hidden');
+    }
+    function closeBoardDrawer() {
+      ui.boardDrawer.classList.remove('drawer-open');
+      ui.boardDrawer.classList.add('drawer-closed');
+      ui.boardDrawerBackdrop.classList.add('hidden');
+    }
+    if (ui.btnOpenBoardDrawer) ui.btnOpenBoardDrawer.addEventListener('click', openBoardDrawer);
+    if (ui.btnCloseBoardDrawer) ui.btnCloseBoardDrawer.addEventListener('click', closeBoardDrawer);
+    if (ui.boardDrawerBackdrop) ui.boardDrawerBackdrop.addEventListener('click', closeBoardDrawer);
+
+    // Atalhos de teclado
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (ui.cardsModal.classList.contains('hidden')) {
+          drawNextBall();
+        }
+      } else if (e.key.toLowerCase() === 'g') {
+        if (ui.cardsModal.classList.contains('hidden')) {
+          spinGlobeOnly();
+        }
+      } else if (e.code === 'Escape') {
+        closeRevealOverlay();
+        closeBoardDrawer();
+        closeCardsModal();
+      } else if (e.key.toLowerCase() === 'c') {
+        ui.btnResetCam.click();
+      } else if (e.key.toLowerCase() === 'm') {
+        ui.btnSound.click();
+      } else if (e.key.toLowerCase() === 'f') {
+        ui.btnFullscreen.click();
+      }
+    });
+
+    // Inicialização final
+    loadSavedCards();
+    initBalls();
+    updateHUD();
+    animate();
+  </script>
+</body>
+</html>
