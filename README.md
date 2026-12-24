@@ -22,6 +22,7 @@ Na janela principal, clique em **Abrir Projetor** ou pressione `P`. Uma janela w
 - última bola, contador `x / 75` e painel geral 1–75;
 - título discreto no canto superior esquerdo;
 - overlay de revelação da bola, sem botão de confirmação.
+- Ao confirmar um **BINGO!** na tela principal, o projetor mostra uma comemoração em tela cheia com a cartela vencedora e o modo de vitória (some após 10s ou no próximo sorteio).
 
 A janela do projetor não tem controles de sorteio, som nem confete. Ela é somente leitura e acompanha a janela principal em tempo real por `BroadcastChannel`, com fallback para `localStorage`. Arraste a janela para o segundo monitor e use `F` ou o botão flutuante para tela cheia. O cursor e o botão flutuante somem depois de alguns segundos sem movimento do mouse.
 
