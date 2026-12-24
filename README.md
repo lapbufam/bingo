@@ -69,17 +69,24 @@ Na janela do projetor:
 
 ## Persistência
 
-O progresso da partida fica no `localStorage` na chave `bingo75_cards_v1`: cartelas geradas, anotações manuais, bolas já sorteadas, modo de vitória (`linha` ou `cheia`) e ajustes do globo (velocidade, sentido e peso das bolas) e a apresentação da bola sorteada. Ao recarregar a página, as bolas sorteadas voltam para a bandeja (exibindo sempre as últimas 4 em fila deslizante) e o painel é restaurado.
+O progresso da partida fica no `localStorage` na chave `bingo75_cards_v1`: cartelas geradas, anotações manuais, bolas já sorteadas, modo de vitória (`linha` ou `cheia`), ajustes do globo (velocidade, sentido e peso das bolas), a apresentação da bola sorteada, o som (ligado/desligado e modo) e o tema (escuro/claro). Ao recarregar a página, as bolas sorteadas voltam para a bandeja (exibindo sempre as últimas 4 em fila deslizante) e o painel é restaurado.
 
 As marcações verdes são automáticas e contam para o BINGO. As marcações amarelas são apenas anotações manuais e não validam vitória.
 
-## Ajustes do globo
+## Configurações
 
-Na tela principal ficam disponíveis os controles para:
+Todas as configurações ficam no modal aberto pela engrenagem no topo da tela principal (ou tecla `O`). As mudanças valem na hora, são salvas no navegador e enviadas em tempo real para a janela do projetor quando aplicável. O modal reúne:
+
+- **Globo**: velocidade, sentido e peso das bolas.
+- **Critério de vitória**: linha/quina ou cartela cheia.
+- **Som**: o botão no topo (tecla `M`) continua como mute rápido, espelhado neste modal. O modo `Só o giro` (padrão) toca apenas o som do globo girando, só enquanto ele gira; as bolas em movimento (colisões, calha e bandeja) ficam mudas. `Completo` mantém todos os sons de bola.
+- **Tema**: `Escuro` (padrão) ou `Claro`, aplicado na tela principal e na do projetor, incluindo o fundo e a névoa da cena 3D.
+
+Controles do globo:
 
 - **Velocidade**: multiplicador de `0.5×` a `2.0×` (padrão `1.0×`).
 - **Sentido**: horário ou anti-horário.
 - **Peso das bolas**: `Leves`, `Normal` ou `Pesadas`, alterando gravidade, quique, atrito e impulsos de mistura.
-- **Apresentação da bola**: `Direta` (padrão) mostra letra e número juntos. `Letra → Número` mostra só a letra grande no overlay de revelação; o operador clica em "Revelar número" (ou Espaço/Enter) para mostrar o número, e só então o botão vira "Continuar" e o fechamento automático de 6s começa a contar. Esc fecha o overlay direto em qualquer fase. A troca de modo vale da próxima bola em diante. Chime e confete tocam quando o número aparece. Durante a fase só-letra o fundo do overlay fica opaco, para o número atrás (badge, grade) não vazar pelo desfoque. As bolas são de madeira natural com impressão escura queimada, no 3D, no overlay, no badge e na grade (células sorteadas em madeira; a gaiola continua cromada); os sons de colisão, calha e giro foram retunados para timbre de madeira.
+- **Apresentação da bola**: `Direta` (padrão) mostra letra e número juntos. `Letra → Número` mostra só a letra grande no overlay de revelação; o operador clica em "Revelar número" (ou Espaço/Enter) para mostrar o número, e só então o botão vira "Continuar" e o fechamento automático de 6s começa a contar. Esc fecha o overlay direto em qualquer fase. A troca de modo vale da próxima bola em diante. Chime e confete tocam quando o número aparece. Durante a fase só-letra o fundo do overlay fica opaco, para o número atrás (badge, grade) não vazar pelo desfoque; só a tela principal mostra um chip discreto ("Operador: B7") com a bola completa, para o operador anunciar como quiser sem entregar o número à plateia. As bolas são de madeira natural com impressão escura queimada, no 3D, no overlay, no badge e na grade (células sorteadas em madeira; a gaiola continua cromada); os sons de colisão, calha e giro foram retunados para timbre de madeira.
 
 As mudanças são salvas no navegador e enviadas em tempo real para a janela do projetor. A física limita a velocidade tangencial transmitida pela parede/pás e aplica queda suave acima do eixo para evitar que as bolas fiquem coladas na borda por força centrífuga.
