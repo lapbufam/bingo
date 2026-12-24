@@ -329,7 +329,8 @@
       #btn-close-cards, #btn-generate-cards, #btn-print-cards, #btn-clear-cards,
       #btn-close-reveal, #btn-confirm-cancel, #btn-confirm-ok,
       button[data-spin-dir], button[data-ball-weight], button[data-presentation-mode],
-      button[data-sound-mode], button[data-theme-mode], #btn-open-settings, #btn-close-settings, #btn-sound-master {
+      button[data-tiebreak-mode], button[data-sound-mode], button[data-theme-mode], #btn-open-settings, #btn-close-settings, #btn-sound-master,
+      #btn-tiebreak, #btn-tiebreak-draw, #btn-tiebreak-reveal-next {
         min-height: 44px;
       }
       #btn-reset-cam, #btn-sound, #btn-fullscreen, #btn-close-cards {
@@ -642,6 +643,14 @@
           Abrir Projetor
         </button>
 
+        <button id="btn-tiebreak" title="Pedra Maior: desempate sorteando uma bola não sorteada para cada empatado" aria-label="Abrir Pedra Maior para desempate"
+          class="w-full py-2 px-3 rounded-xl bg-violet-800/90 hover:bg-violet-700 disabled:opacity-40 disabled:cursor-not-allowed border border-violet-400/40 text-xs font-extrabold text-white flex items-center justify-center gap-2 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-17h10v5a5 5 0 01-10 0V4zM7 6H4a1 1 0 00-1 1c0 2 1.5 3.5 4 3.5M17 6h3a1 1 0 011 1c0 2-1.5 3.5-4 3.5"/>
+          </svg>
+          <span>Pedra Maior <span id="tiebreak-entry-hint" class="font-bold text-violet-200"></span></span>
+        </button>
+
         <!-- Botão Mobile para abrir a Grade 1–75 em Drawer (Bottom Sheet) -->
         <button id="btn-open-board-drawer"
           class="hidden mobile-only-flex w-full py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-blue-400/30 text-xs font-extrabold text-sky-200 items-center justify-center gap-2 transition cursor-pointer">
@@ -677,6 +686,60 @@
       <button id="btn-close-reveal" class="px-6 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-blue-400/45 text-sky-200 text-xs font-extrabold uppercase tracking-widest shadow-xl transition cursor-pointer">
         Continuar
       </button>
+    </div>
+  </div>
+
+  <!-- PEDRA MAIOR: DESEMPATE (rodada efêmera, sem tocar o estado do jogo) -->
+  <div id="tiebreak-overlay" role="dialog" aria-modal="true" aria-labelledby="tiebreak-title" class="hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm items-center justify-center p-4">
+    <div class="relative w-full max-w-2xl max-h-[92dvh] overflow-y-auto smooth-scroll bg-slate-900 border border-violet-400/35 rounded-3xl shadow-2xl p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-3 mb-1">
+        <div>
+          <h2 id="tiebreak-title" class="text-lg sm:text-xl font-black text-violet-200 tracking-wide">Pedra Maior — Desempate</h2>
+          <p id="tiebreak-subtitle" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Uma bola não sorteada para cada empatado. A maior leva o prêmio; depois, as bolas voltam ao globo.</p>
+        </div>
+        <span id="tiebreak-mode-badge" class="shrink-0 px-2.5 py-1 rounded-full bg-violet-500/20 border border-violet-400/40 text-violet-100 text-[10px] font-extrabold uppercase tracking-wider">Overlay</span>
+      </div>
+
+      <!-- Setup: quantidade de empatados -->
+      <div id="tiebreak-setup">
+        <p class="text-xs text-slate-300 leading-snug mb-4">Informe quantas pessoas empataram. O operador sorteia uma pedra para cada uma, na ordem combinada com elas, e a aplicação mostra a sequência no fim.</p>
+        <div class="flex items-center justify-center gap-3 mb-2">
+          <button type="button" id="btn-tiebreak-dec" aria-label="Diminuir quantidade de empatados" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-sky-200 text-xl font-black cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">−</button>
+          <div class="text-center min-w-28">
+            <div id="tiebreak-count-value" class="text-4xl font-black tabular-nums text-white leading-none">2</div>
+            <div class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mt-1">empatados</div>
+          </div>
+          <button type="button" id="btn-tiebreak-inc" aria-label="Aumentar quantidade de empatados" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-sky-200 text-xl font-black cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">+</button>
+        </div>
+        <p id="tiebreak-remaining-text" class="text-center text-[11px] font-bold text-slate-400 mb-5">—</p>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" id="btn-tiebreak-cancel-setup" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">Cancelar</button>
+          <button type="button" id="btn-tiebreak-start" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-extrabold text-white cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Iniciar rodada</button>
+        </div>
+      </div>
+
+      <!-- Rodada: sorteio pedra a pedra (números só nesta tela) -->
+      <div id="tiebreak-round" class="hidden">
+        <p class="text-[11px] text-slate-400 leading-snug mb-3">Sorteie na ordem combinada com cada empatado. Os números aparecem só aqui; no projetor ficam pedras cobertas até a revelação.</p>
+        <div id="tiebreak-slots" class="flex flex-wrap justify-center gap-2.5 sm:gap-3 mb-4"></div>
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button type="button" id="btn-tiebreak-undo-stone" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-slate-200 cursor-pointer">Desfazer última pedra</button>
+          <button type="button" id="btn-tiebreak-cancel-round" class="px-4 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-800/80 disabled:opacity-40 disabled:cursor-not-allowed border border-rose-500/30 text-xs font-bold text-rose-200 cursor-pointer">Cancelar rodada</button>
+          <button type="button" id="btn-tiebreak-draw" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-extrabold text-white cursor-pointer">Sortear 1ª pedra</button>
+          <button type="button" id="btn-tiebreak-show-sequence" class="hidden px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white cursor-pointer">Mostrar sequência</button>
+        </div>
+      </div>
+
+      <!-- Revelação final passo a passo -->
+      <div id="tiebreak-reveal" class="hidden">
+        <p class="text-[11px] text-slate-400 leading-snug mb-3">Revele as pedras na ordem sorteada. A maior só é destacada depois da última.</p>
+        <div id="tiebreak-reveal-slots" class="flex flex-wrap justify-center gap-2.5 sm:gap-3 mb-4"></div>
+        <div id="tiebreak-winner" class="hidden text-center mb-4 px-4 py-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 text-sm font-extrabold">—</div>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" id="btn-tiebreak-close-reveal" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">Fechar resultado</button>
+          <button type="button" id="btn-tiebreak-reveal-next" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-extrabold text-white cursor-pointer">Revelar 1ª pedra</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -765,6 +828,22 @@
               Letra → Número
             </button>
           </div>
+        </section>
+
+        <!-- Pedra Maior: fonte da bola de desempate -->
+        <section aria-label="Pedra Maior">
+          <h3 class="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Pedra Maior (desempate)</h3>
+          <div class="flex items-center gap-1" role="group" aria-label="Modo da Pedra Maior">
+            <button type="button" data-tiebreak-mode="overlay" aria-pressed="true"
+              class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
+              Overlay
+            </button>
+            <button type="button" data-tiebreak-mode="globo" aria-pressed="false"
+              class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+              Globo 3D
+            </button>
+          </div>
+          <p class="text-[10px] leading-snug text-slate-400 mt-1.5">“Overlay” sorteia do pool de bolas não sorteadas sem tocar a calha. “Globo 3D” deixa a bola cair de verdade e a retém fora do jogo até o fim da rodada.</p>
         </section>
 
         <!-- Som: liga/desliga (espelho do botão do topo) e modo -->
@@ -925,6 +1004,7 @@
       spinDir: 1,
       ballWeight: 'normal',
       presentationMode: 'direta',
+      tiebreakMode: 'overlay',
       soundMode: 'so-giro',
       theme: 'escuro',
       nextCardSeq: 1,
@@ -937,6 +1017,7 @@
     const VALID_WIN_MODES = ['linha', 'cheia'];
     const VALID_BALL_WEIGHTS = ['leves', 'normal', 'pesadas'];
     const VALID_PRESENTATION_MODES = ['direta', 'letra-numero'];
+    const VALID_TIEBREAK_MODES = ['overlay', 'globo'];
     const VALID_SOUND_MODES = ['so-giro', 'completo'];
     const VALID_THEMES = ['escuro', 'claro'];
     const WEIGHT_PRESETS = {
@@ -1101,6 +1182,7 @@
         state.spinDir = parsed.spinDir === -1 ? -1 : 1;
         state.ballWeight = VALID_BALL_WEIGHTS.includes(parsed.ballWeight) ? parsed.ballWeight : 'normal';
         state.presentationMode = VALID_PRESENTATION_MODES.includes(parsed.presentationMode) ? parsed.presentationMode : 'direta';
+        state.tiebreakMode = VALID_TIEBREAK_MODES.includes(parsed.tiebreakMode) ? parsed.tiebreakMode : 'overlay';
         state.soundEnabled = parsed.soundEnabled !== false;
         state.soundMode = VALID_SOUND_MODES.includes(parsed.soundMode) ? parsed.soundMode : 'so-giro';
         state.theme = VALID_THEMES.includes(parsed.theme) ? parsed.theme : 'escuro';
@@ -1120,6 +1202,7 @@
           spinDir: state.spinDir,
           ballWeight: state.ballWeight,
           presentationMode: state.presentationMode,
+          tiebreakMode: state.tiebreakMode,
           soundEnabled: state.soundEnabled,
           soundMode: state.soundMode,
           theme: state.theme,
@@ -2273,6 +2356,28 @@
       revealNumber: document.getElementById('reveal-number'),
       btnCloseReveal: document.getElementById('btn-close-reveal'),
       revealOperatorHint: document.getElementById('reveal-operator-hint'),
+      btnTiebreak: document.getElementById('btn-tiebreak'),
+      tiebreakEntryHint: document.getElementById('tiebreak-entry-hint'),
+      tiebreakOverlay: document.getElementById('tiebreak-overlay'),
+      tiebreakModeBadge: document.getElementById('tiebreak-mode-badge'),
+      tiebreakSetup: document.getElementById('tiebreak-setup'),
+      tiebreakCountValue: document.getElementById('tiebreak-count-value'),
+      tiebreakRemainingText: document.getElementById('tiebreak-remaining-text'),
+      btnTiebreakDec: document.getElementById('btn-tiebreak-dec'),
+      btnTiebreakInc: document.getElementById('btn-tiebreak-inc'),
+      btnTiebreakCancelSetup: document.getElementById('btn-tiebreak-cancel-setup'),
+      btnTiebreakStart: document.getElementById('btn-tiebreak-start'),
+      tiebreakRound: document.getElementById('tiebreak-round'),
+      tiebreakSlots: document.getElementById('tiebreak-slots'),
+      btnTiebreakDraw: document.getElementById('btn-tiebreak-draw'),
+      btnTiebreakUndoStone: document.getElementById('btn-tiebreak-undo-stone'),
+      btnTiebreakCancelRound: document.getElementById('btn-tiebreak-cancel-round'),
+      btnTiebreakShowSequence: document.getElementById('btn-tiebreak-show-sequence'),
+      tiebreakReveal: document.getElementById('tiebreak-reveal'),
+      tiebreakRevealSlots: document.getElementById('tiebreak-reveal-slots'),
+      tiebreakWinner: document.getElementById('tiebreak-winner'),
+      btnTiebreakRevealNext: document.getElementById('btn-tiebreak-reveal-next'),
+      btnTiebreakCloseReveal: document.getElementById('btn-tiebreak-close-reveal'),
       boardDrawer: document.getElementById('board-drawer'),
       boardDrawerBackdrop: document.getElementById('board-drawer-backdrop'),
       btnOpenBoardDrawer: document.getElementById('btn-open-board-drawer'),
@@ -2424,7 +2529,13 @@
             ui.statusBadge.textContent = 'Bolinha caindo na calha!';
             syncMobileStatus('Caindo na calha...', 'text-amber-300');
             audio.playChuteRoll();
-            sendToProjector({ type: 'ballExit', number: b.number, speed: b.chuteSpeed });
+            if (tiebreak && tiebreak.capturing && tiebreak.mode === 'globo') {
+              // Pedra Maior no modo Globo: o projetor anima uma queda genérica coberta,
+              // sem receber (nem mostrar) o número da bola retida pelo operador.
+              sendToProjector({ type: 'tiebreakBallExit', speed: b.chuteSpeed });
+            } else {
+              sendToProjector({ type: 'ballExit', number: b.number, speed: b.chuteSpeed });
+            }
             continue;
           }
         }
@@ -2650,7 +2761,8 @@
           activeChuteBall.inTray = true;
           activeChuteBall.trayBounceTime = 0.001;
 
-          trayCount++;
+          const isTieCapture = !!(tiebreak && tiebreak.capturing && tiebreak.mode === 'globo');
+          if (!isTieCapture) trayCount++;
           activeChuteBall.mesh.position.set(getTraySlotX(TRAY_CAPACITY - 1), -0.82, 3.85);
           activeChuteBall.quat.identity();
           activeChuteBall.mesh.quaternion.copy(activeChuteBall.quat);
@@ -2659,7 +2771,8 @@
 
           const revealedNumber = activeChuteBall.number;
           activeChuteBall = null;
-          onBallArrivedInTray(revealedNumber);
+          if (isTieCapture) onTieGloboBallArrived(revealedNumber);
+          else onBallArrivedInTray(revealedNumber);
         } else {
           const pos = chuteCurve.getPointAt(activeChuteBall.chuteT);
           activeChuteBall.mesh.position.copy(pos);
@@ -2773,7 +2886,8 @@
 
     function updateHUD() {
       ui.hudCounter.textContent = `${state.drawn.length} / 75`;
-      ui.btnUndo.disabled = state.drawn.length === 0 || state.isAnimating;
+      ui.btnUndo.disabled = state.drawn.length === 0 || state.isAnimating || !!tiebreak;
+      updateTiebreakEntryButton();
 
       if (state.drawn.length === 0) {
         ui.hudLastBall.classList.remove('bingo-ball-wood');
@@ -2940,7 +3054,7 @@
     // Girar o globo sem abrir a portinhola (apenas misturar as bolas)
     function spinGlobeOnly() {
       audio.unlock();
-      if (state.isAnimating) return;
+      if (state.isAnimating || tiebreak) return;
 
       closeRevealOverlay();
       clearTimeout(state.freeSpinTimeout);
@@ -2983,7 +3097,7 @@
 
     function drawNextBall() {
       audio.unlock();
-      if (state.isAnimating) return;
+      if (state.isAnimating || tiebreak) return;
       if (state.drawn.length >= 75) {
         showToast('Todas as 75 bolas já foram sorteadas!', 'info');
         return;
@@ -3050,7 +3164,7 @@
     }
 
     function undoLastBall() {
-      if (state.drawn.length === 0 || state.isAnimating) return;
+      if (state.drawn.length === 0 || state.isAnimating || tiebreak) return;
       const lastNum = state.drawn.pop();
       state.drawnSet.delete(lastNum);
       saveCards();
@@ -3082,6 +3196,7 @@
     }
 
     function resetGameConfirmed() {
+      if (tiebreak) endTiebreakRound();
       closeRevealOverlay();
       clearTimeout(state.hatchTimeout);
       clearTimeout(state.freeSpinTimeout);
@@ -3379,6 +3494,488 @@
     }
 
     // =========================================================================
+    // 10B. PEDRA MAIOR (DESEMPATE)
+    // Rodada efêmera e anônima: o operador informa quantos empataram, conduz o
+    // sorteio pedra a pedra e mapeia posição→pessoa de cabeça. As pedras nunca
+    // entram em state.drawn/drawnSet (nem salvamento, contador ou grade): no modo
+    // Globo as bolas ficam retidas fora do globo e voltam ao fim; no Overlay são
+    // números do pool de não-sorteadas, distintos dentro da rodada.
+    // =========================================================================
+    let tiebreak = null;
+    let tiebreakSetupCount = 2;
+    let tiebreakReturnFocus = null;
+
+    function tiebreakRemaining() {
+      return 75 - state.drawn.length;
+    }
+
+    function updateTiebreakEntryButton() {
+      if (!ui.btnTiebreak) return;
+      const remaining = tiebreakRemaining();
+      ui.btnTiebreak.disabled = !!tiebreak || state.isAnimating || remaining < 2;
+      ui.btnTiebreak.title = remaining < 2
+        ? 'Pedra Maior indisponível: restam menos de 2 bolas não sorteadas.'
+        : 'Pedra Maior: desempate sorteando uma bola não sorteada para cada empatado';
+      if (ui.tiebreakEntryHint) {
+        ui.tiebreakEntryHint.textContent = tiebreak ? '' : (remaining < 2 ? '(faltam bolas)' : `(${remaining} bolas)`);
+      }
+    }
+
+    function getTiebreakProjectorSnapshot() {
+      if (!tiebreak) return null;
+      if (tiebreak.phase === 'round') {
+        return { phase: 'round', total: tiebreak.total, registered: tiebreak.stones.length };
+      }
+      return {
+        phase: 'revealing',
+        total: tiebreak.total,
+        stones: tiebreak.stones.slice(),
+        revealedCount: tiebreak.revealedCount,
+      };
+    }
+
+    function sendTiebreakToProjector() {
+      sendToProjector({ type: 'tiebreak', tiebreak: getTiebreakProjectorSnapshot() });
+    }
+
+    function showTiebreakView(view) {
+      if (ui.tiebreakSetup) ui.tiebreakSetup.classList.toggle('hidden', view !== 'setup');
+      if (ui.tiebreakRound) ui.tiebreakRound.classList.toggle('hidden', view !== 'round');
+      if (ui.tiebreakReveal) ui.tiebreakReveal.classList.toggle('hidden', view !== 'reveal');
+      if (ui.tiebreakModeBadge) {
+        const mode = tiebreak ? tiebreak.mode : state.tiebreakMode;
+        ui.tiebreakModeBadge.textContent = mode === 'globo' ? 'Globo 3D' : 'Overlay';
+      }
+    }
+
+    function focusTiebreakPrimary() {
+      if (!tiebreak || !ui.tiebreakOverlay) return;
+      let target = null;
+      if (tiebreak.phase === 'revealing') {
+        target = tiebreak.revealedCount >= tiebreak.total ? ui.btnTiebreakCloseReveal : ui.btnTiebreakRevealNext;
+      } else if (tiebreak.stones.length >= tiebreak.total) {
+        target = ui.btnTiebreakShowSequence;
+      } else {
+        target = ui.btnTiebreakDraw;
+      }
+      if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+    }
+
+    function updateTiebreakSetupUI() {
+      const remaining = tiebreakRemaining();
+      if (remaining >= 2) {
+        tiebreakSetupCount = Math.min(Math.max(2, tiebreakSetupCount), remaining);
+      }
+      if (ui.tiebreakCountValue) ui.tiebreakCountValue.textContent = String(tiebreakSetupCount);
+      if (ui.tiebreakRemainingText) {
+        ui.tiebreakRemainingText.textContent = `Restam ${remaining} bolas não sorteadas — cada empatado recebe uma pedra distinta.`;
+      }
+      if (ui.btnTiebreakDec) ui.btnTiebreakDec.disabled = tiebreakSetupCount <= 2;
+      if (ui.btnTiebreakInc) ui.btnTiebreakInc.disabled = tiebreakSetupCount >= remaining;
+      if (ui.btnTiebreakStart) ui.btnTiebreakStart.disabled = remaining < 2 || tiebreakSetupCount > remaining;
+    }
+
+    function openTiebreakSetup() {
+      if (tiebreak || state.isAnimating || !ui.tiebreakOverlay) return;
+      if (tiebreakRemaining() < 2) {
+        showToast('Pedra Maior indisponível: restam menos de 2 bolas não sorteadas.', 'info');
+        return;
+      }
+      const active = document.activeElement;
+      tiebreakReturnFocus = active && active !== document.body ? active : (ui.btnTiebreak || null);
+      tiebreakSetupCount = 2;
+      showTiebreakView('setup');
+      updateTiebreakSetupUI();
+      ui.tiebreakOverlay.classList.remove('hidden');
+      ui.tiebreakOverlay.classList.add('flex');
+      if (ui.btnTiebreakStart) ui.btnTiebreakStart.focus({ preventScroll: true });
+    }
+
+    function closeTiebreakSetup() {
+      if (!ui.tiebreakOverlay) return;
+      ui.tiebreakOverlay.classList.add('hidden');
+      ui.tiebreakOverlay.classList.remove('flex');
+      const target = tiebreakReturnFocus || ui.btnTiebreak;
+      tiebreakReturnFocus = null;
+      if (target && document.contains(target) && typeof target.focus === 'function') {
+        target.focus({ preventScroll: true });
+      }
+    }
+
+    function hideGameTrayForTiebreak() {
+      for (const ball of balls) {
+        if (ball.inTray) ball.mesh.visible = false;
+      }
+    }
+
+    function returnTieBallToGlobe(ball, heldPositions) {
+      if (!ball) return;
+      const stored = heldPositions ? heldPositions[ball.number] : null;
+      ball.inGlobe = true;
+      ball.inTray = false;
+      ball.onChute = false;
+      ball.chuteT = 0;
+      ball.chuteSpeed = 0;
+      ball.trayBounceTime = 0;
+      ball.trayShiftT = 1;
+      ball.mesh.visible = true;
+      if (stored) ball.localPos.copy(stored);
+      else ball.localPos.set(0, 0.2, 0);
+      ball.vel.set(0, 0, 0);
+      ball.angVel.set(0, 0, 0);
+      ball.quat.identity();
+      ball.mesh.quaternion.copy(ball.quat);
+      ball.mesh.position.copy(GLOBE_CENTER).add(ball.localPos);
+    }
+
+    function layoutTieTray(snapNumber = null) {
+      if (!tiebreak || tiebreak.mode !== 'globo') return;
+      const recent = tiebreak.stones.slice(-TRAY_CAPACITY);
+      const recentSet = new Set(recent);
+      for (const ball of balls) {
+        if (state.drawnSet.has(ball.number) && ball.inTray) ball.mesh.visible = false;
+        if (tiebreak.stones.includes(ball.number) && !recentSet.has(ball.number)) ball.mesh.visible = false;
+      }
+      recent.forEach((num, idx) => {
+        const ball = balls.find(b => b.number === num);
+        if (!ball) return;
+        ball.inGlobe = false;
+        ball.onChute = false;
+        ball.inTray = true;
+        ball.mesh.visible = true;
+        ball.mesh.position.z = 3.85;
+        if (ball.trayBounceTime === 0) ball.mesh.position.y = -0.82;
+        ball.mesh.position.x = getTraySlotX(idx);
+        ball.trayShiftT = 1;
+        ball.quat.identity();
+        ball.mesh.quaternion.copy(ball.quat);
+        void snapNumber;
+      });
+    }
+
+    function lockMainControlsForTiebreak() {
+      ui.btnDraw.disabled = true;
+      ui.btnSpinOnly.disabled = true;
+      ui.btnUndo.disabled = true;
+      updateTiebreakEntryButton();
+    }
+
+    function startTiebreakRound() {
+      const remaining = tiebreakRemaining();
+      if (tiebreak || remaining < 2 || tiebreakSetupCount < 2 || tiebreakSetupCount > remaining) return;
+      tiebreak = {
+        total: tiebreakSetupCount,
+        stones: [],
+        phase: 'round',
+        revealedCount: 0,
+        capturing: false,
+        mode: state.tiebreakMode,
+        heldPositions: {},
+      };
+      if (tiebreak.mode === 'globo') hideGameTrayForTiebreak();
+      lockMainControlsForTiebreak();
+      showTiebreakView('round');
+      renderTiebreakRound();
+      sendTiebreakToProjector();
+      focusTiebreakPrimary();
+    }
+
+    function tieStoneBadgeHtml(num, extraCls = '') {
+      const letter = getLetterForNumber(num);
+      return `<div class="bingo-ball-wood w-16 h-16 sm:w-20 sm:h-20 rounded-full flex flex-col items-center justify-center shadow-md border border-white/25 shrink-0 ${extraCls}" style="color: ${WOOD_INK}"><span class="text-[10px] font-black leading-none">${letter}</span><span class="text-lg sm:text-xl font-black leading-none tabular-nums">${num}</span></div>`;
+    }
+
+    function tieCoveredHtml(extraCls = '') {
+      return `<div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center shadow-md border border-dashed border-violet-300/50 bg-slate-800/80 text-violet-200 text-xl font-black shrink-0 ${extraCls}">?</div>`;
+    }
+
+    function renderTiebreakRound(popIndex = -1) {
+      if (!tiebreak || !ui.tiebreakSlots) return;
+      let html = '';
+      for (let i = 0; i < tiebreak.total; i++) {
+        const num = tiebreak.stones[i];
+        let badge;
+        if (Number.isInteger(num)) badge = tieStoneBadgeHtml(num, i === popIndex ? 'animate-ball-pop' : '');
+        else if (i === tiebreak.stones.length) badge = tieCoveredHtml('animate-pulse');
+        else badge = tieCoveredHtml('opacity-50');
+        html += `<div class="flex flex-col items-center gap-1">${badge}<span class="text-[10px] font-bold text-slate-400">${i + 1}ª pedra</span></div>`;
+      }
+      ui.tiebreakSlots.innerHTML = html;
+
+      const complete = tiebreak.stones.length >= tiebreak.total;
+      if (ui.btnTiebreakDraw) {
+        ui.btnTiebreakDraw.classList.toggle('hidden', complete);
+        ui.btnTiebreakDraw.disabled = tiebreak.capturing || complete;
+        ui.btnTiebreakDraw.textContent = tiebreak.capturing
+          ? 'Sorteando no globo...'
+          : `Sortear ${tiebreak.stones.length + 1}ª pedra`;
+      }
+      if (ui.btnTiebreakShowSequence) ui.btnTiebreakShowSequence.classList.toggle('hidden', !complete);
+      if (ui.btnTiebreakUndoStone) ui.btnTiebreakUndoStone.disabled = tiebreak.capturing || tiebreak.stones.length === 0;
+      if (ui.btnTiebreakCancelRound) ui.btnTiebreakCancelRound.disabled = tiebreak.capturing;
+    }
+
+    function onTieGloboBallArrived(num) {
+      if (!tiebreak || !tiebreak.capturing) return;
+      tiebreak.capturing = false;
+      state.isAnimating = false;
+      const ball = balls.find(b => b.number === num);
+      if (ball && !tiebreak.heldPositions[num]) tiebreak.heldPositions[num] = ball.localPos.clone();
+      if (!state.drawnSet.has(num) && !tiebreak.stones.includes(num)) tiebreak.stones.push(num);
+      layoutTieTray(num);
+      ui.btnDrawText.textContent = 'Pedra Maior';
+      ui.statusBadge.textContent = `Pedra Maior: ${tiebreak.stones.length} de ${tiebreak.total}`;
+      ui.statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/50';
+      syncMobileStatus(`Pedra Maior ${tiebreak.stones.length}/${tiebreak.total}`, 'text-violet-200');
+      renderTiebreakRound(tiebreak.stones.length - 1);
+      sendTiebreakToProjector();
+      focusTiebreakPrimary();
+    }
+
+    function drawTiebreakOverlayStone() {
+      const pool = [];
+      for (let n = 1; n <= 75; n++) {
+        if (!state.drawnSet.has(n) && !tiebreak.stones.includes(n)) pool.push(n);
+      }
+      if (pool.length === 0) return;
+      const num = pool[Math.floor(Math.random() * pool.length)];
+      tiebreak.stones.push(num);
+      audio.playBallClack(0.7);
+      renderTiebreakRound(tiebreak.stones.length - 1);
+      sendTiebreakToProjector();
+      focusTiebreakPrimary();
+    }
+
+    function startTiebreakGloboCapture() {
+      if (!tiebreak || tiebreak.phase !== 'round' || tiebreak.capturing) return;
+      if (state.isAnimating || tiebreak.stones.length >= tiebreak.total) return;
+
+      closeRevealOverlay();
+      clearTimeout(state.freeSpinTimeout);
+      state.freeSpinTimeout = null;
+      state.isFreeSpinning = false;
+      ui.iconSpinOnly.classList.remove('animate-spin');
+      ui.btnSpinOnlyText.textContent = 'Girar';
+
+      tiebreak.capturing = true;
+      state.isAnimating = true;
+      lockMainControlsForTiebreak();
+      ui.btnDrawText.textContent = 'Pedra Maior: girando...';
+      ui.statusBadge.textContent = 'Pedra Maior: girando globo...';
+      ui.statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/50';
+      syncMobileStatus('Pedra Maior: girando...', 'text-violet-200');
+
+      const drawPreset = getWeightPreset();
+      audio.playCrankEngage(true);
+      targetAngularVel = getTargetSpinVel(BASE_DRAW_SPEED);
+      sendToProjector({ type: 'drawStart' });
+      balls.forEach(b => {
+        if (b.inGlobe) {
+          b.vel.x += (Math.random() - 0.5) * (drawPreset.spinBoost * 1.1);
+          b.vel.y += Math.random() * (drawPreset.spinBoost * 0.85);
+          b.vel.z += (Math.random() - 0.5) * (drawPreset.spinBoost * 1.1);
+        }
+      });
+      renderTiebreakRound();
+
+      clearTimeout(state.hatchTimeout);
+      state.hatchTimeout = setTimeout(() => {
+        state.hatchTimeout = null;
+        if (!state.isAnimating || activeChuteBall) return;
+        targetAngularVel = state.spinDir * BASE_HATCH_SPEED * Math.min(1.3, state.spinSpeed);
+        setHatchOpen(true);
+      }, 1350);
+    }
+
+    function onTiebreakDrawClicked() {
+      if (!tiebreak || tiebreak.phase !== 'round') return;
+      audio.unlock();
+      if (tiebreak.mode === 'globo') startTiebreakGloboCapture();
+      else drawTiebreakOverlayStone();
+    }
+
+    function undoTiebreakStone() {
+      if (!tiebreak || tiebreak.phase !== 'round' || tiebreak.capturing || tiebreak.stones.length === 0) return;
+      const num = tiebreak.stones.pop();
+      if (tiebreak.mode === 'globo') {
+        const ball = balls.find(b => b.number === num);
+        returnTieBallToGlobe(ball, tiebreak.heldPositions);
+        if (tiebreak.stones.length > 0) layoutTieTray();
+        else layoutTray(state.drawn, { animate: false });
+      }
+      renderTiebreakRound();
+      sendTiebreakToProjector();
+      focusTiebreakPrimary();
+    }
+
+    function endTiebreakRound() {
+      if (!tiebreak) {
+        closeTiebreakSetup();
+        return;
+      }
+      const stones = tiebreak.stones.slice();
+      const heldPositions = tiebreak.heldPositions || {};
+      const mode = tiebreak.mode;
+      tiebreak = null;
+
+      clearTimeout(state.hatchTimeout);
+      state.hatchTimeout = null;
+      state.isAnimating = false;
+
+      if (mode === 'globo') {
+        stones.forEach(num => returnTieBallToGlobe(balls.find(b => b.number === num), heldPositions));
+        layoutTray(state.drawn, { animate: false });
+      }
+
+      if (ui.tiebreakOverlay) {
+        ui.tiebreakOverlay.classList.add('hidden');
+        ui.tiebreakOverlay.classList.remove('flex');
+      }
+      ui.btnDraw.disabled = state.drawn.length >= 75;
+      ui.btnSpinOnly.disabled = false;
+      ui.btnDrawText.textContent = state.drawn.length >= 75 ? 'Fim do Jogo' : 'Sortear Bola';
+      ui.statusBadge.textContent = 'Pronto';
+      ui.statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      syncMobileStatus('Pronto', 'text-emerald-300');
+      updateHUD();
+      sendTiebreakToProjector();
+      broadcastProjectorState();
+
+      const target = tiebreakReturnFocus || ui.btnTiebreak;
+      tiebreakReturnFocus = null;
+      if (target && document.contains(target) && typeof target.focus === 'function') {
+        target.focus({ preventScroll: true });
+      }
+    }
+
+    function cancelTiebreakRound() {
+      if (!tiebreak || tiebreak.capturing) return;
+      if (tiebreak.stones.length === 0) {
+        endTiebreakRound();
+        return;
+      }
+      askConfirm(
+        'Cancelar Pedra Maior',
+        'Descarta as pedras já sorteadas desta rodada? Elas voltam ao globo e o jogo continua normalmente.',
+        () => endTiebreakRound()
+      );
+    }
+
+    function showTiebreakSequence() {
+      if (!tiebreak || tiebreak.phase !== 'round' || tiebreak.capturing) return;
+      if (tiebreak.stones.length < tiebreak.total) return;
+      tiebreak.phase = 'revealing';
+      tiebreak.revealedCount = 0;
+      showTiebreakView('reveal');
+      renderTiebreakReveal();
+      sendTiebreakToProjector();
+      focusTiebreakPrimary();
+    }
+
+    function burstTiebreakConfetti() {
+      if (!ui.tiebreakOverlay) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const colors = ['#2563eb', '#dc2626', '#f97316', '#16a34a', '#eab308', '#38bdf8', '#f59e0b'];
+      for (let i = 0; i < 70; i++) {
+        const piece = document.createElement('span');
+        const size = 6 + Math.random() * 7;
+        piece.style.cssText = 'position:absolute;top:22%;left:50%;pointer-events:none;z-index:80;border-radius:2px;';
+        piece.style.width = size + 'px';
+        piece.style.height = (size * 1.6) + 'px';
+        piece.style.background = colors[i % colors.length];
+        ui.tiebreakOverlay.appendChild(piece);
+        const drift = (Math.random() - 0.5) * 420;
+        const fall = Math.round(window.innerHeight * 0.45);
+        const spin = 360 + Math.random() * 540;
+        const anim = piece.animate([
+          { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+          { transform: `translate(${drift}px, ${fall}px) rotate(${spin}deg)`, opacity: 0.9 },
+        ], { duration: 1600 + Math.random() * 1200, easing: 'cubic-bezier(.17,.67,.35,1)' });
+        anim.onfinish = () => piece.remove();
+        setTimeout(() => piece.remove(), 3200);
+      }
+    }
+
+    function renderTiebreakReveal(popIndex = -1) {
+      if (!tiebreak || !ui.tiebreakRevealSlots) return;
+      const crowned = tiebreak.revealedCount >= tiebreak.total;
+      let maxIdx = -1;
+      if (crowned) {
+        let best = -1;
+        tiebreak.stones.forEach((num, idx) => {
+          if (num > best) { best = num; maxIdx = idx; }
+        });
+      }
+      let html = '';
+      for (let i = 0; i < tiebreak.total; i++) {
+        const num = tiebreak.stones[i];
+        let badge;
+        if (i < tiebreak.revealedCount && Number.isInteger(num)) {
+          const crownCls = i === maxIdx ? 'ring-4 ring-emerald-400 scale-105' : '';
+          badge = tieStoneBadgeHtml(num, `${i === popIndex ? 'animate-ball-pop' : ''} ${crownCls}`);
+        } else if (i === tiebreak.revealedCount) {
+          badge = tieCoveredHtml('animate-pulse');
+        } else {
+          badge = tieCoveredHtml('opacity-50');
+        }
+        const label = i === maxIdx ? `${i + 1}ª pedra · MAIOR` : `${i + 1}ª pedra`;
+        const labelCls = i === maxIdx ? 'text-emerald-300' : 'text-slate-400';
+        html += `<div class="flex flex-col items-center gap-1">${badge}<span class="text-[10px] font-bold ${labelCls}">${label}</span></div>`;
+      }
+      ui.tiebreakRevealSlots.innerHTML = html;
+
+      if (ui.tiebreakWinner) {
+        ui.tiebreakWinner.classList.toggle('hidden', !crowned);
+        if (crowned && maxIdx >= 0) {
+          const num = tiebreak.stones[maxIdx];
+          ui.tiebreakWinner.textContent = `Maior pedra: ${maxIdx + 1}ª — ${getLetterForNumber(num)}-${num}. Comemore a cartela correspondente.`;
+        }
+      }
+      if (ui.btnTiebreakRevealNext) {
+        ui.btnTiebreakRevealNext.classList.toggle('hidden', crowned);
+        ui.btnTiebreakRevealNext.disabled = crowned;
+        ui.btnTiebreakRevealNext.textContent = `Revelar ${tiebreak.revealedCount + 1}ª pedra`;
+      }
+    }
+
+    function advanceTiebreakReveal() {
+      if (!tiebreak || tiebreak.phase !== 'revealing') return;
+      if (tiebreak.revealedCount >= tiebreak.total) return;
+      tiebreak.revealedCount++;
+      const popIndex = tiebreak.revealedCount - 1;
+      audio.playRevealChime();
+      renderTiebreakReveal(popIndex);
+      sendTiebreakToProjector();
+      if (tiebreak.revealedCount >= tiebreak.total) burstTiebreakConfetti();
+      focusTiebreakPrimary();
+    }
+
+    if (ui.btnTiebreak) ui.btnTiebreak.addEventListener('click', openTiebreakSetup);
+    if (ui.btnTiebreakDec) ui.btnTiebreakDec.addEventListener('click', () => { tiebreakSetupCount--; updateTiebreakSetupUI(); });
+    if (ui.btnTiebreakInc) ui.btnTiebreakInc.addEventListener('click', () => { tiebreakSetupCount++; updateTiebreakSetupUI(); });
+    if (ui.btnTiebreakCancelSetup) ui.btnTiebreakCancelSetup.addEventListener('click', closeTiebreakSetup);
+    if (ui.btnTiebreakStart) ui.btnTiebreakStart.addEventListener('click', startTiebreakRound);
+    if (ui.btnTiebreakDraw) ui.btnTiebreakDraw.addEventListener('click', onTiebreakDrawClicked);
+    if (ui.btnTiebreakUndoStone) ui.btnTiebreakUndoStone.addEventListener('click', undoTiebreakStone);
+    if (ui.btnTiebreakCancelRound) ui.btnTiebreakCancelRound.addEventListener('click', cancelTiebreakRound);
+    if (ui.btnTiebreakShowSequence) ui.btnTiebreakShowSequence.addEventListener('click', showTiebreakSequence);
+    if (ui.btnTiebreakRevealNext) ui.btnTiebreakRevealNext.addEventListener('click', (e) => {
+      if (e.detail === 0 && Date.now() <= suppressSpaceClickUntil) {
+        suppressSpaceClickUntil = 0;
+        return;
+      }
+      advanceTiebreakReveal();
+    });
+    if (ui.btnTiebreakCloseReveal) ui.btnTiebreakCloseReveal.addEventListener('click', () => endTiebreakRound());
+    if (ui.tiebreakOverlay) {
+      ui.tiebreakOverlay.addEventListener('click', (e) => {
+        if (e.target === ui.tiebreakOverlay && ui.tiebreakSetup && !ui.tiebreakSetup.classList.contains('hidden')) {
+          closeTiebreakSetup();
+        }
+      });
+    }
+
+    // =========================================================================
     // 11. EVENTOS DE INTERFACE E ATALHOS DE TECLADO
     // =========================================================================
     ui.btnDraw.addEventListener('click', drawNextBall);
@@ -3454,6 +4051,7 @@
     const spinDirButtons = Array.from(document.querySelectorAll('button[data-spin-dir]'));
     const ballWeightButtons = Array.from(document.querySelectorAll('button[data-ball-weight]'));
     const presentationButtons = Array.from(document.querySelectorAll('button[data-presentation-mode]'));
+    const tiebreakModeButtons = Array.from(document.querySelectorAll('button[data-tiebreak-mode]'));
     const soundModeButtons = Array.from(document.querySelectorAll('button[data-sound-mode]'));
     const themeButtons = Array.from(document.querySelectorAll('button[data-theme-mode]'));
     const SEG_ACTIVE_CLS = 'flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100';
@@ -3474,6 +4072,11 @@
       });
       presentationButtons.forEach(btn => {
         const active = btn.getAttribute('data-presentation-mode') === state.presentationMode;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.className = active ? SEG_ACTIVE_CLS : SEG_IDLE_CLS;
+      });
+      tiebreakModeButtons.forEach(btn => {
+        const active = btn.getAttribute('data-tiebreak-mode') === state.tiebreakMode;
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         btn.className = active ? SEG_ACTIVE_CLS : SEG_IDLE_CLS;
       });
@@ -3503,6 +4106,7 @@
         spinDir: state.spinDir,
         ballWeight: state.ballWeight,
         presentationMode: state.presentationMode,
+        tiebreakMode: state.tiebreakMode,
         soundEnabled: state.soundEnabled,
         soundMode: state.soundMode,
         theme: state.theme,
@@ -3547,6 +4151,17 @@
         syncGlobeControlsUI();
         saveCards();
         broadcastGlobeSettings();
+      });
+    });
+    tiebreakModeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-tiebreak-mode');
+        if (!VALID_TIEBREAK_MODES.includes(mode)) return;
+        state.tiebreakMode = mode;
+        syncGlobeControlsUI();
+        saveCards();
+        broadcastGlobeSettings();
+        showToast(`Pedra Maior: ${mode === 'globo' ? 'Globo 3D' : 'Overlay'} (vale da próxima rodada).`);
       });
     });
     soundModeButtons.forEach(btn => {
@@ -3736,6 +4351,7 @@
         confirmModal,
         ui.settingsModal,
         ui.cardsModal,
+        ui.tiebreakOverlay,
         ui.boardDrawer,
         ui.revealOverlay
       ];
@@ -3762,6 +4378,7 @@
       const settingsOpen = ui.settingsModal && !ui.settingsModal.classList.contains('hidden');
       const cardsOpen = !ui.cardsModal.classList.contains('hidden');
       const revealOpen = !ui.revealOverlay.classList.contains('hidden');
+      const tiebreakOpen = ui.tiebreakOverlay && !ui.tiebreakOverlay.classList.contains('hidden');
       const drawerOpen = ui.boardDrawer.classList.contains('drawer-open');
 
       // Trap de foco com Tab quando há diálogo visível
@@ -3800,6 +4417,12 @@
           closeSettingsModal();
           return;
         }
+        if (tiebreakOpen) {
+          if (!tiebreak) closeTiebreakSetup();
+          else if (tiebreak.phase === 'revealing') endTiebreakRound();
+          else cancelTiebreakRound();
+          return;
+        }
         if (revealOpen) closeRevealOverlay();
         if (drawerOpen) closeBoardDrawer();
         if (cardsOpen) closeCardsModal();
@@ -3809,6 +4432,14 @@
       if (isEditable || e.repeat) return;
 
       if (e.code === 'Space') {
+        if (tiebreakOpen) {
+          if (tiebreak && tiebreak.phase === 'revealing' && tiebreak.revealedCount < tiebreak.total) {
+            e.preventDefault();
+            suppressSpaceClickUntil = Date.now() + 500;
+            advanceTiebreakReveal();
+          }
+          return;
+        }
         if (revealOpen) {
           e.preventDefault();
           suppressSpaceClickUntil = Date.now() + 500;
@@ -3819,22 +4450,22 @@
         e.preventDefault();
         drawNextBall();
       } else if (e.key.toLowerCase() === 'g') {
-        if (confirmOpen || cardsOpen || revealOpen || settingsOpen) return;
+        if (confirmOpen || cardsOpen || revealOpen || settingsOpen || tiebreakOpen) return;
         spinGlobeOnly();
       } else if (e.key.toLowerCase() === 'c') {
-        if (confirmOpen || cardsOpen || revealOpen || settingsOpen) return;
+        if (confirmOpen || cardsOpen || revealOpen || settingsOpen || tiebreakOpen) return;
         ui.btnResetCam.click();
       } else if (e.key.toLowerCase() === 'm') {
-        if (confirmOpen || cardsOpen || revealOpen || settingsOpen) return;
+        if (confirmOpen || cardsOpen || revealOpen || settingsOpen || tiebreakOpen) return;
         ui.btnSound.click();
       } else if (e.key.toLowerCase() === 'f') {
-        if (confirmOpen || cardsOpen || revealOpen || settingsOpen) return;
+        if (confirmOpen || cardsOpen || revealOpen || settingsOpen || tiebreakOpen) return;
         ui.btnFullscreen.click();
       } else if (e.key.toLowerCase() === 'p') {
         if (confirmOpen || cardsOpen || revealOpen || settingsOpen) return;
         openProjectorWindow();
       } else if (e.key.toLowerCase() === 'o') {
-        if (confirmOpen || cardsOpen || revealOpen) return;
+        if (confirmOpen || cardsOpen || revealOpen || tiebreakOpen) return;
         if (settingsOpen) closeSettingsModal();
         else openSettingsModal();
       }
@@ -3860,9 +4491,11 @@
         revealNumber: getOpenRevealNumber(),
         revealStage: ui.revealOverlay.classList.contains('hidden') ? null : revealStage,
         presentationMode: state.presentationMode,
+        tiebreakMode: state.tiebreakMode,
+        tiebreak: getTiebreakProjectorSnapshot(),
         isAnimating: state.isAnimating,
-        hatchOpen,
-        activeChuteNumber: activeChuteBall ? activeChuteBall.number : null,
+        hatchOpen: (tiebreak && tiebreak.capturing && tiebreak.mode === 'globo') ? false : hatchOpen,
+        activeChuteNumber: (tiebreak && tiebreak.mode === 'globo') ? null : (activeChuteBall ? activeChuteBall.number : null),
         activeChuteSpeed: activeChuteBall ? activeChuteBall.chuteSpeed : null,
         activeChuteT: activeChuteBall ? activeChuteBall.chuteT : null,
         freeSpinning: state.isFreeSpinning,

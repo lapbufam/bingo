@@ -303,6 +303,16 @@
     </div>
   </div>
 
+  <!-- PEDRA MAIOR (DESEMPATE): pedras cobertas na rodada, sequência na revelação -->
+  <div id="tiebreak-overlay" role="status" aria-live="polite" class="hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm items-center justify-center p-4">
+    <div class="flex flex-col items-center gap-4 text-center max-w-5xl w-full max-h-full overflow-y-auto smooth-scroll py-2">
+      <span class="text-4xl sm:text-5xl xl:text-6xl font-black tracking-wide text-violet-300 drop-shadow-[0_10px_35px_rgba(139,92,246,0.45)]">PEDRA MAIOR</span>
+      <span id="tiebreak-progress" class="text-base xl:text-xl font-bold text-slate-200">0 de 2 pedras registradas</span>
+      <div id="tiebreak-slots" class="flex flex-wrap justify-center gap-3 xl:gap-4"></div>
+      <span id="tiebreak-winner" class="hidden px-4 py-2 rounded-full bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 text-base xl:text-xl font-extrabold">—</span>
+    </div>
+  </div>
+
   <!-- AVISO DISCRETO QUANDO A JANELA PRINCIPAL NÃO ESTÁ CONECTADA -->
   <div id="projector-waiting" class="hidden fixed bottom-4 left-5 z-50 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/75 backdrop-blur-md border border-blue-400/30 text-[11px] font-semibold text-sky-200/90 shadow-lg">
     <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>

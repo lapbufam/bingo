@@ -51,6 +51,10 @@ const ui = {
   bingoCard: document.getElementById('bingo-card'),
   bingoCardId: document.getElementById('bingo-card-id'),
   bingoWinMode: document.getElementById('bingo-win-mode'),
+  tiebreakOverlay: document.getElementById('tiebreak-overlay'),
+  tiebreakSlots: document.getElementById('tiebreak-slots'),
+  tiebreakProgress: document.getElementById('tiebreak-progress'),
+  tiebreakWinner: document.getElementById('tiebreak-winner'),
   controls: document.getElementById('projector-controls'),
   btnFullscreen: document.getElementById('btn-projector-fullscreen'),
 };
@@ -215,6 +219,148 @@ function hideBingo() {
   if (ui.bingoCard) ui.bingoCard.classList.remove('animate-ball-pop');
 }
 
+function getTieCoveredMaterial() {
+  if (!tieCoveredMaterial) {
+    tieCoveredMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0x8a6a44,
+      roughness: 0.85,
+      metalness: 0.0,
+      clearcoat: 0.05,
+      clearcoatRoughness: 0.8,
+    });
+  }
+  return tieCoveredMaterial;
+}
+
+function setTieCovered(ball) {
+  if (!ball || ball.tieCovered) return;
+  ball.tieOriginalMaterial = ball.mesh.material;
+  ball.mesh.material = getTieCoveredMaterial();
+  ball.tieCovered = true;
+}
+
+function restoreTieBallMaterial(ball) {
+  if (!ball) return;
+  if (ball.tieCovered && ball.tieOriginalMaterial) {
+    ball.mesh.material = ball.tieOriginalMaterial;
+  }
+  ball.tieCovered = false;
+  ball.tieOriginalMaterial = null;
+  const idx = heldTieBalls.indexOf(ball);
+  if (idx >= 0) heldTieBalls.splice(idx, 1);
+}
+
+function restoreHeldTieBalls() {
+  if (activeChuteBall && activeChuteBall.tieCovered) {
+    const ball = activeChuteBall;
+    activeChuteBall = null;
+    restoreTieBallMaterial(ball);
+    returnBallToGlobe(ball);
+  }
+  while (heldTieBalls.length > 0) {
+    const ball = heldTieBalls[0];
+    restoreTieBallMaterial(ball);
+    returnBallToGlobe(ball);
+  }
+}
+
+function sanitizeTiebreak(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (!Number.isInteger(raw.total) || raw.total < 2 || raw.total > 75) return null;
+  if (raw.phase === 'round') {
+    if (!Number.isInteger(raw.registered)) return null;
+    const registered = Math.max(0, Math.min(raw.total, raw.registered));
+    return { phase: 'round', total: raw.total, registered, stones: Array(raw.total).fill(null), revealedCount: 0 };
+  }
+  if (raw.phase === 'revealing') {
+    if (!Array.isArray(raw.stones) || raw.stones.length !== raw.total) return null;
+    if (!Number.isInteger(raw.revealedCount)) return null;
+    const seen = new Set();
+    for (const n of raw.stones) {
+      if (!Number.isInteger(n) || n < 1 || n > 75 || seen.has(n)) return null;
+      seen.add(n);
+    }
+    const revealedCount = Math.max(0, Math.min(raw.total, raw.revealedCount));
+    return { phase: 'revealing', total: raw.total, registered: raw.total, stones: raw.stones.slice(), revealedCount };
+  }
+  return null;
+}
+
+function renderTiebreak(raw) {
+  const tie = sanitizeTiebreak(raw);
+  if (!ui.tiebreakOverlay) return;
+  if (!tie) {
+    ui.tiebreakOverlay.classList.add('hidden');
+    ui.tiebreakOverlay.classList.remove('flex');
+    if (ui.tiebreakWinner) ui.tiebreakWinner.classList.add('hidden');
+    restoreHeldTieBalls();
+    return;
+  }
+
+  hideReveal();
+  hideBingo();
+  ui.tiebreakOverlay.classList.remove('hidden');
+  ui.tiebreakOverlay.classList.add('flex');
+
+  const crowned = tie.phase === 'revealing' && tie.revealedCount >= tie.total;
+  let maxIdx = -1;
+  if (crowned) {
+    let best = -1;
+    tie.stones.forEach((num, idx) => {
+      if (num > best) { best = num; maxIdx = idx; }
+    });
+  }
+
+  if (ui.tiebreakProgress) {
+    ui.tiebreakProgress.textContent = tie.phase === 'round'
+      ? `${tie.registered} de ${tie.total} pedras registradas`
+      : (crowned
+        ? `Maior pedra: ${maxIdx + 1}ª — ${getLetterForNumber(tie.stones[maxIdx])}-${tie.stones[maxIdx]}`
+        : `Revelando a sequência... ${tie.revealedCount} de ${tie.total}`);
+  }
+  if (ui.tiebreakWinner) {
+    ui.tiebreakWinner.classList.toggle('hidden', !crowned);
+    if (crowned && maxIdx >= 0) {
+      ui.tiebreakWinner.textContent = `Maior pedra: ${maxIdx + 1}ª — ${getLetterForNumber(tie.stones[maxIdx])}-${tie.stones[maxIdx]}`;
+    }
+  }
+
+  if (ui.tiebreakSlots) {
+    let html = '';
+    for (let i = 0; i < tie.total; i++) {
+      let badge;
+      if (tie.phase === 'round') {
+        badge = i < tie.registered
+          ? `<div class="bingo-ball-wood w-24 h-24 xl:w-28 xl:h-28 rounded-full flex items-center justify-center shadow-md border border-white/25 text-3xl font-black ${i === tie.registered - 1 ? 'animate-ball-pop' : ''}" style="color: rgba(59,35,16,0.35)">?</div>`
+          : `<div class="w-24 h-24 xl:w-28 xl:h-28 rounded-full flex items-center justify-center shadow-md border border-dashed border-violet-300/50 bg-slate-800/80 text-violet-200 text-3xl font-black">—</div>`;
+      } else if (i < tie.revealedCount) {
+        const num = tie.stones[i];
+        const letter = getLetterForNumber(num);
+        const crownCls = i === maxIdx ? 'ring-4 ring-emerald-400 scale-105' : '';
+        const popCls = i === tie.revealedCount - 1 ? 'animate-ball-pop' : '';
+        badge = `<div class="bingo-ball-wood w-24 h-24 xl:w-28 xl:h-28 rounded-full flex flex-col items-center justify-center shadow-md border border-white/25 ${popCls} ${crownCls}" style="color: ${WOOD_INK}"><span class="text-sm xl:text-base font-black leading-none">${letter}</span><span class="text-3xl xl:text-4xl font-black leading-none tabular-nums">${num}</span></div>`;
+      } else {
+        badge = `<div class="bingo-ball-wood w-24 h-24 xl:w-28 xl:h-28 rounded-full flex items-center justify-center shadow-md border border-white/25 text-3xl font-black ${i === tie.revealedCount ? 'animate-pulse' : 'opacity-50'}" style="color: rgba(59,35,16,0.35)">?</div>`;
+      }
+      const label = i === maxIdx ? `${i + 1}ª pedra · MAIOR` : `${i + 1}ª pedra`;
+      const labelCls = i === maxIdx ? 'text-emerald-300' : 'text-slate-300';
+      html += `<div class="flex flex-col items-center gap-1.5">${badge}<span class="text-xs xl:text-sm font-bold ${labelCls}">${label}</span></div>`;
+    }
+    ui.tiebreakSlots.innerHTML = html;
+  }
+
+  if (tie.phase === 'revealing') {
+    restoreHeldTieBalls();
+  } else {
+    // Desfazer no operador: devolve ao globo as bolas cobertas além do registrado.
+    while (heldTieBalls.length > tie.registered) {
+      const ball = heldTieBalls[heldTieBalls.length - 1];
+      restoreTieBallMaterial(ball);
+      returnBallToGlobe(ball);
+    }
+  }
+}
+
 // =========================================================================
 // 3. CENA 3D PRÓPRIA DO PROJETOR (ANIMAÇÃO GUIADA POR EVENTOS)
 // =========================================================================
@@ -272,10 +418,12 @@ const BASE_SPIN_SPEED = 2.4;
 const BASE_DRAW_SPEED = 2.6;
 const BASE_HATCH_SPEED = 1.15;
 
+const VALID_TIEBREAK_MODES = ['overlay', 'globo'];
 const globeSettings = {
   spinSpeed: 1.0,
   spinDir: 1,
   ballWeight: 'normal',
+  tiebreakMode: 'overlay',
 };
 let spinPhase = 'idle'; // 'idle' | 'free' | 'draw' | 'hatch'
 
@@ -308,6 +456,8 @@ let partyLights = [];
 const balls = [];
 const activeBallsBuffer = [];
 let activeChuteBall = null;
+const heldTieBalls = [];
+let tieCoveredMaterial = null;
 let hatchOpen = false;
 let hatchAngle = 0;
 let hatchOpenTime = 0;
@@ -837,6 +987,7 @@ function getTraySlotX(slotIndex) {
 }
 
 function returnBallToGlobe(ball) {
+  restoreTieBallMaterial(ball);
   if (activeChuteBall === ball) activeChuteBall = null;
   ball.inGlobe = true;
   ball.onChute = false;
@@ -967,6 +1118,9 @@ function applyProjectorState(state) {
   if (VALID_BALL_WEIGHTS.includes(state.ballWeight)) {
     globeSettings.ballWeight = state.ballWeight;
   }
+  if (VALID_TIEBREAK_MODES.includes(state.tiebreakMode)) {
+    globeSettings.tiebreakMode = state.tiebreakMode;
+  }
   if (state.theme === 'claro' || state.theme === 'escuro') {
     applyTheme(state.theme);
   }
@@ -985,6 +1139,8 @@ function applyProjectorState(state) {
     else spinPhase = 'idle';
     applySpinTargetFromPhase();
   }
+
+  if ('tiebreak' in state) renderTiebreak(state.tiebreak);
 
   const revealNum = Number.isInteger(state.revealNumber) ? state.revealNumber : null;
   if (revealNum != null) showReveal(revealNum, state.revealStage);
@@ -1261,10 +1417,18 @@ function stepPhysics(dt) {
       finished.quat.identity();
       finished.mesh.quaternion.copy(finished.quat);
       activeChuteBall = null;
-      const prospective = gameState.drawnSet.has(finished.number)
-        ? gameState.drawn
-        : [...gameState.drawn, finished.number];
-      layoutTrayBalls(prospective, { animate: true, snapNumber: finished.number });
+      if (finished.tieCovered) {
+        // Pedra Maior (Globo): a bola coberta não entra na bandeja do jogo;
+        // fica retida e invisível até a rodada voltar ao globo.
+        finished.inTray = false;
+        finished.mesh.visible = false;
+        heldTieBalls.push(finished);
+      } else {
+        const prospective = gameState.drawnSet.has(finished.number)
+          ? gameState.drawn
+          : [...gameState.drawn, finished.number];
+        layoutTrayBalls(prospective, { animate: true, snapNumber: finished.number });
+      }
     } else {
       const pos = chuteCurve.getPointAt(activeChuteBall.chuteT);
       activeChuteBall.mesh.position.copy(pos);
@@ -1380,6 +1544,9 @@ syncBus.onMessage((message) => {
       if (VALID_BALL_WEIGHTS.includes(message.ballWeight)) {
         globeSettings.ballWeight = message.ballWeight;
       }
+      if (VALID_TIEBREAK_MODES.includes(message.tiebreakMode)) {
+        globeSettings.tiebreakMode = message.tiebreakMode;
+      }
       if (message.theme === 'claro' || message.theme === 'escuro') {
         applyTheme(message.theme);
       }
@@ -1453,6 +1620,34 @@ syncBus.onMessage((message) => {
             if (!gameState.drawnSet.has(activeChuteBall.number)) returnBallToGlobe(activeChuteBall);
             else activeChuteBall = null;
           }
+          ball.inGlobe = false;
+          ball.onChute = true;
+          ball.inTray = false;
+          ball.chuteT = 0;
+          ball.chuteSpeed = typeof message.speed === 'number' ? message.speed : 0.32;
+          ball.trayBounceTime = 0;
+          ball.trayShiftT = 1;
+          ball.mesh.visible = true;
+          ball.mesh.position.copy(chuteCurve.getPointAt(0));
+          activeChuteBall = ball;
+        }
+      }
+      break;
+
+    case 'tiebreak':
+      renderTiebreak(message.tiebreak);
+      break;
+
+    case 'tiebreakBallExit':
+      if (threeReady) {
+        hatchOpen = false;
+        spinPhase = 'idle';
+        applySpinTargetFromPhase();
+        const candidates = balls.filter(b => b.inGlobe && !gameState.drawnSet.has(b.number) && !b.tieCovered);
+        if (candidates.length > 0) {
+          if (activeChuteBall && activeChuteBall.tieCovered) restoreHeldTieBalls();
+          const ball = candidates[Math.floor(Math.random() * candidates.length)];
+          setTieCovered(ball);
           ball.inGlobe = false;
           ball.onChute = true;
           ball.inTray = false;
