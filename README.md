@@ -1,6 +1,6 @@
 # Bingo 75 Bolas 3D
 
-Aplicação estática de bingo tradicional (B-I-N-G-O, 75 bolas) com globo 3D em Three.js, áudio sintetizado pela Web Audio API, painel de bolas sorteadas, gerador de cartelas 5x5 para impressão em A4 e uma janela dedicada para projetor.
+Aplicação estática de bingo tradicional (B-I-N-G-O, 75 bolas) com globo 3D em Three.js, áudio sintetizado pela Web Audio API, painel de bolas sorteadas, gerador de cartelas 5x5 para impressão em A4 em preto e branco (4 cartelas por folha) e uma janela dedicada para projetor.
 
 ## Como rodar
 
