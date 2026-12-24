@@ -20,7 +20,7 @@
       --col-b: #2563eb;
       --col-i: #dc2626;
       --col-n: #f97316;
-      --col-g: #16a34a;
+      --col-g: #15803d;
       --col-o: #eab308;
     }
 
@@ -48,7 +48,7 @@
       background: linear-gradient(165deg, rgba(15, 23, 42, 0.86) 0%, rgba(9, 13, 28, 0.92) 100%);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border-left: 1px solid rgba(251, 191, 36, 0.22);
+      border-left: 1px solid rgba(96, 165, 250, 0.30);
       box-shadow: -12px 0 40px rgba(0, 0, 0, 0.55);
     }
 
@@ -114,6 +114,11 @@
       pointer-events: auto;
       transform: translateY(0);
     }
+    .projector-controls:focus-within {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
 
     .smooth-scroll {
       -webkit-overflow-scrolling: touch;
@@ -143,7 +148,7 @@
         max-width: none;
         height: 45dvh;
         border-left: none;
-        border-top: 1px solid rgba(251, 191, 36, 0.28);
+        border-top: 1px solid rgba(96, 165, 250, 0.32);
         box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
         padding: 10px 12px;
         gap: 8px;
@@ -170,11 +175,19 @@
     <!-- PALCO 3D -->
     <div id="canvas-wrapper" class="relative flex-1 h-full min-w-0 overflow-hidden">
       <!-- Título discreto no canto superior esquerdo -->
-      <div class="pointer-events-none absolute top-4 left-5 z-10 flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-slate-950/50 backdrop-blur-md border border-amber-400/20 shadow-lg">
-        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-md shrink-0">
-          <span class="font-black text-slate-950 text-sm">B</span>
+      <div class="pointer-events-none absolute top-4 left-5 z-10 flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-slate-950/50 backdrop-blur-md border border-blue-400/30 shadow-lg">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-blue-900 flex items-center justify-center shadow-md shrink-0">
+          <span class="font-black text-white text-sm">B</span>
         </div>
-        <span class="font-extrabold tracking-wide text-amber-300 text-sm sm:text-base leading-none">BINGO 75 3D</span>
+        <h1 class="font-extrabold tracking-wide text-sky-300 text-sm sm:text-base leading-none">BINGO 75 3D</h1>
+      </div>
+
+      <!-- CONTROLES DENTRO DO PALCO (não sobrepõem a grade 1–75) -->
+      <div id="projector-controls" class="projector-controls absolute bottom-4 right-4 z-30">
+        <button id="btn-projector-fullscreen" type="button"
+          class="px-4 py-2 rounded-full bg-slate-950/80 hover:bg-slate-800 border border-white/15 text-xs font-bold text-slate-200 backdrop-blur-md shadow-xl transition cursor-pointer">
+          Tela cheia
+        </button>
       </div>
     </div>
 
@@ -184,7 +197,7 @@
       <!-- ÚLTIMA BOLA + CONTADOR -->
       <div class="glass-card rounded-2xl p-3.5 xl:p-4 flex items-center gap-4 xl:gap-5 shrink-0">
         <div class="flex flex-col items-center shrink-0">
-          <span class="text-[10px] xl:text-[11px] font-bold uppercase tracking-widest text-amber-300/90 mb-1.5">Última Bola</span>
+          <span class="text-[10px] xl:text-[11px] font-bold uppercase tracking-widest text-sky-300/90 mb-1.5">Última Bola</span>
           <div id="hud-last-ball" class="bingo-ball-badge w-32 h-32 xl:w-40 xl:h-40 2xl:w-44 2xl:h-44 transition-all duration-300" style="background: #334155;">
             <span id="hud-last-letter" class="text-2xl xl:text-3xl 2xl:text-4xl font-black leading-none text-slate-400">-</span>
             <span id="hud-last-number" class="text-5xl xl:text-6xl 2xl:text-7xl font-black leading-none text-slate-800">--</span>
@@ -193,14 +206,14 @@
 
         <div class="flex-1 min-w-0 flex flex-col items-start gap-1.5">
           <span class="text-[10px] xl:text-xs font-bold uppercase tracking-widest text-slate-300">Sorteadas</span>
-          <span id="hud-counter" aria-live="polite" class="text-4xl xl:text-5xl 2xl:text-6xl font-black text-amber-300 leading-none">0 / 75</span>
+          <span id="hud-counter" aria-live="polite" class="text-4xl xl:text-5xl 2xl:text-6xl font-black text-sky-300 leading-none tabular-nums">0 / 75</span>
         </div>
       </div>
 
       <!-- PAINEL GERAL 1–75 -->
       <div class="glass-card rounded-2xl p-3 flex-1 flex flex-col min-h-0">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] xl:text-xs font-extrabold uppercase tracking-wider text-slate-300">Painel Geral (1–75)</span>
+          <span class="text-xs xl:text-sm font-extrabold uppercase tracking-wider text-slate-300">Painel Geral (1–75)</span>
         </div>
         <div id="board-grid" class="grid grid-cols-5 gap-1.5 flex-1 min-h-0">
           <!-- Gerado via JavaScript -->
@@ -217,19 +230,21 @@
     </div>
   </div>
 
+  <!-- COMEMORAÇÃO DE BINGO! NA PLATEIA (controlada pela janela principal) -->
+  <div id="bingo-overlay" role="status" aria-live="polite" class="hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm items-center justify-center p-4 pointer-events-none">
+    <div id="bingo-card" class="flex flex-col items-center gap-3 text-center">
+      <span class="text-7xl sm:text-8xl xl:text-9xl font-black tracking-wide text-amber-300 drop-shadow-[0_10px_35px_rgba(245,158,11,0.45)]">BINGO!</span>
+      <span id="bingo-card-id" class="text-2xl xl:text-3xl font-extrabold text-white">Cartela #001</span>
+      <span id="bingo-win-mode" class="px-3 py-1 rounded-full bg-blue-600/30 border border-blue-400/50 text-xs xl:text-sm font-bold text-blue-100">Linha / Quina</span>
+    </div>
+  </div>
+
   <!-- AVISO DISCRETO QUANDO A JANELA PRINCIPAL NÃO ESTÁ CONECTADA -->
-  <div id="projector-waiting" class="hidden fixed bottom-4 left-5 z-50 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/75 backdrop-blur-md border border-amber-400/25 text-[11px] font-semibold text-amber-200/90 shadow-lg">
-    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+  <div id="projector-waiting" class="hidden fixed bottom-4 left-5 z-50 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/75 backdrop-blur-md border border-blue-400/30 text-[11px] font-semibold text-sky-200/90 shadow-lg">
+    <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
     <span>Aguardando janela principal…</span>
   </div>
 
-  <!-- CONTROLES QUE APARECEM AO MOVER O MOUSE -->
-  <div id="projector-controls" class="projector-controls fixed bottom-4 right-5 z-50">
-    <button id="btn-projector-fullscreen" type="button"
-      class="px-4 py-2 rounded-full bg-slate-950/80 hover:bg-slate-800 border border-white/15 text-xs font-bold text-slate-200 backdrop-blur-md shadow-xl transition cursor-pointer">
-      Tela cheia
-    </button>
-  </div>
 
   <script type="module" src="./assets/projetor.js"></script>
 </body>

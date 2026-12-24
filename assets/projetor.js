@@ -5,11 +5,11 @@ import { createSyncBus } from './sync.js';
 // 1. CONFIGURAÇÃO DO BINGO (75 BOLAS)
 // =========================================================================
 const LETTER_CONFIG = {
-  B: { min: 1,  max: 15, color: '#2563eb', name: 'Azul' },
-  I: { min: 16, max: 30, color: '#dc2626', name: 'Vermelho' },
-  N: { min: 31, max: 45, color: '#f97316', name: 'Laranja' },
-  G: { min: 46, max: 60, color: '#16a34a', name: 'Verde' },
-  O: { min: 61, max: 75, color: '#eab308', name: 'Dourado' },
+  B: { min: 1,  max: 15, color: '#2563eb', ink: '#ffffff', letterInk: '#2563eb', name: 'Azul' },
+  I: { min: 16, max: 30, color: '#dc2626', ink: '#ffffff', letterInk: '#dc2626', name: 'Vermelho' },
+  N: { min: 31, max: 45, color: '#f97316', ink: '#0f172a', letterInk: '#c2410c', name: 'Laranja' },
+  G: { min: 46, max: 60, color: '#15803d', ink: '#ffffff', letterInk: '#15803d', name: 'Verde' },
+  O: { min: 61, max: 75, color: '#eab308', ink: '#0f172a', letterInk: '#a16207', name: 'Dourado' },
 };
 const LETTERS = ['B', 'I', 'N', 'G', 'O'];
 
@@ -23,6 +23,14 @@ function getLetterForNumber(n) {
 
 function getColorForNumber(n) {
   return LETTER_CONFIG[getLetterForNumber(n)].color;
+}
+
+function getInkForNumber(n) {
+  return LETTER_CONFIG[getLetterForNumber(n)].ink;
+}
+
+function getLetterInkForNumber(n) {
+  return LETTER_CONFIG[getLetterForNumber(n)].letterInk;
 }
 
 // =========================================================================
@@ -40,6 +48,10 @@ const ui = {
   revealLetter: document.getElementById('reveal-letter'),
   revealNumber: document.getElementById('reveal-number'),
   waiting: document.getElementById('projector-waiting'),
+  bingoOverlay: document.getElementById('bingo-overlay'),
+  bingoCard: document.getElementById('bingo-card'),
+  bingoCardId: document.getElementById('bingo-card-id'),
+  bingoWinMode: document.getElementById('bingo-win-mode'),
   controls: document.getElementById('projector-controls'),
   btnFullscreen: document.getElementById('btn-projector-fullscreen'),
 };
@@ -57,8 +69,11 @@ function renderBoard() {
 
   LETTERS.forEach(letter => {
     const header = document.createElement('div');
-    header.className = 'flex items-center justify-center font-black text-xs xl:text-sm rounded-lg text-white shadow-sm';
+    header.className = 'flex items-center justify-center font-black tabular-nums rounded-lg shadow-sm';
     header.style.background = LETTER_CONFIG[letter].color;
+    header.style.color = LETTER_CONFIG[letter].ink;
+    header.style.fontSize = 'clamp(14px, 1.25vw, 20px)';
+    header.style.lineHeight = '1';
     header.textContent = letter;
     target.appendChild(header);
   });
@@ -70,9 +85,14 @@ function renderBoard() {
       const cell = document.createElement('div');
       cell.textContent = num;
       cell.className = isDrawn
-        ? 'flex items-center justify-center font-extrabold text-xs xl:text-sm rounded-md text-white shadow-md transition-all scale-[1.03]'
-        : 'flex items-center justify-center font-semibold text-xs xl:text-sm rounded-md bg-slate-800/75 text-slate-400 border border-white/5 transition-all';
-      if (isDrawn) cell.style.background = getColorForNumber(num);
+        ? 'flex items-center justify-center font-extrabold tabular-nums rounded-md shadow-md transition-all scale-[1.03]'
+        : 'flex items-center justify-center font-bold tabular-nums rounded-md bg-slate-800/75 text-slate-400 border border-white/5 transition-all';
+      cell.style.fontSize = 'clamp(16px, 1.55vw, 25px)';
+      cell.style.lineHeight = '1';
+      if (isDrawn) {
+        cell.style.background = getColorForNumber(num);
+        cell.style.color = getInkForNumber(num);
+      }
       target.appendChild(cell);
     }
   }
@@ -95,7 +115,7 @@ function updateHUD() {
     if (ui.hudLastBall) ui.hudLastBall.style.background = color;
     if (ui.hudLastLetter) {
       ui.hudLastLetter.textContent = letter;
-      ui.hudLastLetter.style.color = color;
+      ui.hudLastLetter.style.color = getLetterInkForNumber(last);
     }
     if (ui.hudLastNumber) ui.hudLastNumber.textContent = last;
   }
@@ -113,7 +133,7 @@ function showReveal(num) {
 
   if (ui.revealBall) ui.revealBall.style.background = color;
   if (ui.revealLetter) {
-    ui.revealLetter.style.color = color;
+    ui.revealLetter.style.color = getLetterInkForNumber(num);
     ui.revealLetter.textContent = letter;
   }
   if (ui.revealNumber) ui.revealNumber.textContent = num;
@@ -134,6 +154,32 @@ function hideReveal() {
   ui.revealOverlay.classList.add('hidden');
   ui.revealOverlay.classList.remove('flex');
   if (ui.revealBall) ui.revealBall.classList.remove('animate-ball-pop');
+}
+
+let bingoTimeout = null;
+
+function showBingo(cardId, winMode) {
+  if (!ui.bingoOverlay) return;
+  if (ui.bingoCardId) ui.bingoCardId.textContent = 'Cartela ' + (cardId || '#—');
+  if (ui.bingoWinMode) ui.bingoWinMode.textContent = winMode === 'cheia' ? 'Cartela Cheia' : 'Linha / Quina';
+  ui.bingoOverlay.classList.remove('hidden');
+  ui.bingoOverlay.classList.add('flex');
+  if (ui.bingoCard) {
+    ui.bingoCard.classList.remove('animate-ball-pop');
+    void ui.bingoCard.offsetWidth;
+    ui.bingoCard.classList.add('animate-ball-pop');
+  }
+  clearTimeout(bingoTimeout);
+  bingoTimeout = setTimeout(hideBingo, 10000);
+}
+
+function hideBingo() {
+  clearTimeout(bingoTimeout);
+  bingoTimeout = null;
+  if (!ui.bingoOverlay || ui.bingoOverlay.classList.contains('hidden')) return;
+  ui.bingoOverlay.classList.add('hidden');
+  ui.bingoOverlay.classList.remove('flex');
+  if (ui.bingoCard) ui.bingoCard.classList.remove('animate-ball-pop');
 }
 
 // =========================================================================
@@ -297,6 +343,7 @@ function showWebGLFallback() {
 function createBallTexture(num) {
   const letter = getLetterForNumber(num);
   const color = getColorForNumber(num);
+  const letterInk = getLetterInkForNumber(num);
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 256;
@@ -323,7 +370,7 @@ function createBallTexture(num) {
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = color;
+    ctx.fillStyle = letterInk;
     ctx.font = '900 38px Inter, Arial, sans-serif';
     ctx.fillText(letter, cx, 98);
 
@@ -466,7 +513,7 @@ function initScene() {
 
   const stageRing = new THREE.Mesh(
     new THREE.TorusGeometry(6.2, 0.04, 16, 100),
-    new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.35 })
+    new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.45 })
   );
   stageRing.rotation.x = Math.PI / 2;
   stageRing.position.y = -1.78;
@@ -1263,7 +1310,12 @@ syncBus.onMessage((message) => {
       if (threeReady) applySpinTargetFromPhase();
       break;
 
+    case 'bingo':
+      showBingo(message.cardId, message.winMode);
+      break;
+
     case 'drawStart':
+      hideBingo();
       if (threeReady) {
         const preset = getWeightPreset();
         spinPhase = 'draw';
@@ -1280,6 +1332,7 @@ syncBus.onMessage((message) => {
       break;
 
     case 'spinStart':
+      hideBingo();
       if (threeReady) {
         const preset = getWeightPreset();
         spinPhase = 'free';
@@ -1404,6 +1457,8 @@ function wakeControls() {
 ['mousemove', 'pointermove', 'pointerdown', 'touchstart'].forEach(evt => {
   window.addEventListener(evt, wakeControls, { passive: true });
 });
+window.addEventListener('focusin', wakeControls);
+window.addEventListener('keydown', wakeControls);
 wakeControls();
 
 // =========================================================================

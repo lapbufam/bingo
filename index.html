@@ -22,7 +22,7 @@
       --col-b: #2563eb; /* Azul */
       --col-i: #dc2626; /* Vermelho */
       --col-n: #f97316; /* Laranja */
-      --col-g: #16a34a; /* Verde */
+      --col-g: #15803d; /* Verde (escurecido para contraste AA com texto branco) */
       --col-o: #eab308; /* Dourado */
     }
 
@@ -51,7 +51,7 @@
       background: linear-gradient(165deg, rgba(15, 23, 42, 0.86) 0%, rgba(9, 13, 28, 0.92) 100%);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border-left: 1px solid rgba(251, 191, 36, 0.22);
+      border-left: 1px solid rgba(96, 165, 250, 0.30);
       box-shadow: -12px 0 40px rgba(0, 0, 0, 0.55);
     }
 
@@ -139,8 +139,8 @@
     }
 
     .btn-primary-gold {
-      background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
-      box-shadow: 0 6px 24px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 55%, #d97706 100%);
+      box-shadow: 0 6px 24px rgba(245, 158, 11, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
       transition: all 0.18s ease;
     }
     .btn-primary-gold:hover:not(:disabled) {
@@ -157,21 +157,21 @@
       filter: grayscale(0.3);
     }
 
-    .btn-spin-brass {
+    .btn-spin-chrome {
       background: linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.95) 100%);
-      border: 1px solid rgba(251, 191, 36, 0.4);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(251, 191, 36, 0.18);
+      border: 1px solid rgba(226, 232, 240, 0.28);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
       transition: all 0.18s ease;
     }
-    .btn-spin-brass:hover:not(:disabled) {
-      border-color: rgba(251, 191, 36, 0.75);
+    .btn-spin-chrome:hover:not(:disabled) {
+      border-color: rgba(147, 197, 253, 0.65);
       background: linear-gradient(135deg, rgba(51, 65, 85, 0.95) 0%, rgba(30, 41, 59, 0.95) 100%);
       transform: translateY(-1px);
     }
-    .btn-spin-brass:active:not(:disabled) {
+    .btn-spin-chrome:active:not(:disabled) {
       transform: translateY(1px);
     }
-    .btn-spin-brass:disabled {
+    .btn-spin-chrome:disabled {
       opacity: 0.45;
       cursor: not-allowed;
     }
@@ -216,12 +216,30 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(251, 191, 36, 0.6); }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(96, 165, 250, 0.65); }
 
     /* Grade 1–75 desktop ocupa exatamente a altura disponível (16 linhas iguais) */
     #board-grid {
       grid-template-rows: repeat(16, minmax(0, 1fr));
       grid-auto-rows: minmax(0, 1fr);
+    }
+
+    /* Alvos de toque mínimos de 44px em telas de até 900px */
+    @media (max-width: 900px) {
+      #btn-draw, #btn-spin-only, #btn-undo, #btn-cards, #btn-reset,
+      #btn-open-projector, #btn-open-board-drawer, #btn-close-board-drawer,
+      #btn-close-cards, #btn-generate-cards, #btn-print-cards, #btn-clear-cards,
+      #btn-close-reveal, #btn-confirm-cancel, #btn-confirm-ok,
+      button[data-spin-dir], button[data-ball-weight] {
+        min-height: 44px;
+      }
+      #btn-reset-cam, #btn-sound, #btn-fullscreen, #btn-close-cards {
+        min-width: 44px;
+        min-height: 44px;
+      }
+      #range-spin-speed {
+        min-height: 44px;
+      }
     }
 
     /* Estilos específicos de impressão A4 para Cartelas */
@@ -312,12 +330,12 @@
 
       <!-- Cabeçalho flutuante discreto sobre o palco 3D -->
       <div class="pointer-events-none absolute top-3 left-3 right-3 sm:top-4 sm:left-5 sm:right-5 flex items-center justify-between gap-2 z-10">
-        <div class="pointer-events-auto flex items-center gap-2 sm:gap-3 px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-2xl bg-slate-950/65 backdrop-blur-md border border-amber-400/25 shadow-lg min-w-0">
-          <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-md shrink-0">
-            <span class="font-black text-slate-950 text-sm sm:text-lg">B</span>
+        <div class="pointer-events-auto flex items-center gap-2 sm:gap-3 px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-2xl bg-slate-950/65 backdrop-blur-md border border-blue-400/30 shadow-lg min-w-0">
+          <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-gradient-to-br from-blue-600 to-blue-900 flex items-center justify-center shadow-md shrink-0">
+            <span class="font-black text-white text-sm sm:text-lg">B</span>
           </div>
           <div class="min-w-0">
-            <h1 class="text-xs sm:text-base font-extrabold tracking-wide text-amber-300 leading-none truncate">BINGO 75 3D</h1>
+            <h1 class="text-xs sm:text-base font-extrabold tracking-wide text-sky-300 leading-none truncate">BINGO 75 3D</h1>
             <p class="mobile-hide text-[11px] text-slate-300/80 font-medium mt-0.5">Tradicional B-I-N-G-O • Edição Festa</p>
             <span id="mobile-status-pill" role="status" aria-live="polite" class="sm:hidden inline-block text-[9px] font-bold text-emerald-300 leading-tight mt-0.5">Pronto</span>
           </div>
@@ -327,14 +345,14 @@
         <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button id="btn-reset-cam" title="Resetar Câmera (Tecla C)" aria-label="Resetar câmera (Tecla C)"
             class="px-2.5 py-2 sm:px-3 sm:py-2 rounded-xl bg-slate-950/65 hover:bg-slate-800/85 border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1.5 backdrop-blur-md transition cursor-pointer">
-            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
             </svg>
             <span class="hidden sm:inline">Resetar Câmera</span>
           </button>
 
           <button id="btn-sound" title="Ligar/Desligar Áudio (Tecla M)" aria-label="Ligar ou desligar áudio (Tecla M)"
-            class="p-2 rounded-xl bg-slate-950/65 hover:bg-slate-800/85 border border-white/10 text-amber-300 backdrop-blur-md transition cursor-pointer">
+            class="p-2 rounded-xl bg-slate-950/65 hover:bg-slate-800/85 border border-white/10 text-sky-200 backdrop-blur-md transition cursor-pointer">
             <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z"/>
             </svg>
@@ -357,7 +375,7 @@
       <div class="mobile-hide pointer-events-none absolute bottom-4 left-5 flex items-center gap-3 z-10">
         <div class="px-3.5 py-1.5 rounded-full bg-slate-950/60 backdrop-blur-md border border-white/10 text-[11px] font-medium text-slate-300/90 flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-bold border border-white/10">ESPAÇO</kbd> sortear • <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-bold border border-white/10">G</kbd> girar globo • <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-bold border border-white/10">P</kbd> projetor • Arraste para girar câmera</span>
+          <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 font-bold border border-white/10">ESPAÇO</kbd> sortear • <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 font-bold border border-white/10">G</kbd> girar globo • <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 font-bold border border-white/10">P</kbd> projetor • Arraste para girar câmera</span>
         </div>
       </div>
     </div>
@@ -368,7 +386,7 @@
       <!-- 1. ÚLTIMA BOLA + ÚLTIMAS 5 -->
       <div class="glass-card rounded-2xl p-2.5 sm:p-3 flex items-center gap-3">
         <div class="flex flex-col items-center shrink-0">
-          <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-amber-300/90 mb-0.5">Última Bola</span>
+          <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-sky-300/90 mb-0.5">Última Bola</span>
           <div id="hud-last-ball" class="bingo-ball-badge w-16 h-16 sm:w-20 sm:h-20 xl:w-24 xl:h-24 transition-all duration-300" style="background: #334155;">
             <span id="hud-last-letter" class="text-sm sm:text-xl xl:text-2xl font-black leading-none text-slate-400">-</span>
             <span id="hud-last-number" class="text-2xl sm:text-4xl xl:text-5xl font-black leading-none text-slate-800">--</span>
@@ -378,13 +396,13 @@
         <div class="flex-1 min-w-0 flex flex-col justify-between h-full gap-1.5 sm:gap-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-300">Sorteadas</span>
-            <span id="hud-counter" aria-live="polite" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/35 text-amber-300 text-[11px] sm:text-xs font-extrabold">0 / 75</span>
+            <span id="hud-counter" aria-live="polite" class="px-2 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/35 text-sky-200 text-[11px] sm:text-xs font-extrabold tabular-nums">0 / 75</span>
           </div>
 
           <div>
             <span class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">Últimas 5 Bolas</span>
             <div id="hud-last-five" class="flex items-center gap-1.5 min-h-[34px] sm:min-h-[40px] overflow-x-auto">
-              <span class="text-xs text-slate-500 italic">Aguardando sorteio...</span>
+              <span class="text-xs text-slate-400 italic">Aguardando sorteio...</span>
             </div>
           </div>
         </div>
@@ -401,7 +419,7 @@
           </button>
 
           <button id="btn-spin-only" title="Girar o globo para misturar sem sortear (Tecla G)"
-            class="btn-spin-brass col-span-2 py-2.5 px-2 rounded-2xl text-amber-300 font-extrabold text-xs sm:text-sm tracking-wide uppercase flex items-center justify-center gap-1.5 cursor-pointer">
+            class="btn-spin-chrome col-span-2 py-2.5 px-2 rounded-2xl text-slate-100 font-extrabold text-xs sm:text-sm tracking-wide uppercase flex items-center justify-center gap-1.5 cursor-pointer">
             <svg id="icon-spin-only" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
             </svg>
@@ -419,7 +437,7 @@
           </button>
 
           <button id="btn-cards"
-            class="py-2 px-1.5 sm:px-2 rounded-xl bg-indigo-600/85 hover:bg-indigo-500 border border-indigo-400/35 text-[11px] sm:text-xs font-bold text-white flex items-center justify-center gap-1 transition cursor-pointer">
+            class="py-2 px-1.5 sm:px-2 rounded-xl bg-slate-700/90 hover:bg-slate-600 border border-white/15 text-[11px] sm:text-xs font-bold text-white flex items-center justify-center gap-1 transition cursor-pointer">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
             </svg>
@@ -436,7 +454,7 @@
         </div>
 
         <button id="btn-open-projector" title="Abrir janela dedicada do projetor (Tecla P)" aria-label="Abrir janela do projetor (Tecla P)"
-          class="w-full py-2 px-3 rounded-xl bg-sky-600/85 hover:bg-sky-500 border border-sky-400/35 text-xs font-extrabold text-white flex items-center justify-center gap-2 transition cursor-pointer">
+          class="w-full py-2 px-3 rounded-xl bg-blue-800/90 hover:bg-blue-700 border border-blue-400/40 text-xs font-extrabold text-white flex items-center justify-center gap-2 transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
           </svg>
@@ -448,14 +466,14 @@
           <div class="flex items-center gap-2">
             <label for="range-spin-speed" class="text-[10px] font-bold uppercase tracking-wider text-slate-300 shrink-0">Velocidade</label>
             <input id="range-spin-speed" type="range" min="0.5" max="2.0" step="0.1" value="1.0"
-              class="flex-1 min-w-0 h-1.5 accent-amber-400 cursor-pointer" />
-            <span id="label-spin-speed" class="text-[10px] font-extrabold text-amber-300 tabular-nums w-8 text-right shrink-0">1.0×</span>
+              class="flex-1 min-w-0 h-1.5 accent-sky-400 cursor-pointer" />
+            <span id="label-spin-speed" class="text-[10px] font-extrabold text-sky-300 tabular-nums w-8 text-right shrink-0">1.0×</span>
           </div>
 
           <div class="grid grid-cols-2 gap-1.5">
             <div class="flex items-center gap-1" role="group" aria-label="Sentido do giro">
               <button type="button" data-spin-dir="1" aria-pressed="true"
-                class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-amber-500/25 border-amber-400/60 text-amber-200">
+                class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
                 ↻ Horário
               </button>
               <button type="button" data-spin-dir="-1" aria-pressed="false"
@@ -470,7 +488,7 @@
                 Leves
               </button>
               <button type="button" data-ball-weight="normal" aria-pressed="true"
-                class="flex-1 py-1 px-1 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-amber-500/25 border-amber-400/60 text-amber-200">
+                class="flex-1 py-1 px-1 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
                 Normal
               </button>
               <button type="button" data-ball-weight="pesadas" aria-pressed="false"
@@ -483,7 +501,7 @@
 
         <!-- Botão Mobile para abrir a Grade 1–75 em Drawer (Bottom Sheet) -->
         <button id="btn-open-board-drawer"
-          class="hidden mobile-only-flex w-full py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-amber-400/25 text-xs font-extrabold text-amber-300 items-center justify-center gap-2 transition cursor-pointer">
+          class="hidden mobile-only-flex w-full py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-blue-400/30 text-xs font-extrabold text-sky-200 items-center justify-center gap-2 transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
           </svg>
@@ -512,7 +530,7 @@
         <span id="reveal-letter" class="text-4xl sm:text-5xl font-black leading-none text-blue-600">B</span>
         <span id="reveal-number" class="text-7xl sm:text-8xl font-black leading-none text-slate-900">1</span>
       </div>
-      <button id="btn-close-reveal" class="px-6 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-amber-400/40 text-amber-300 text-xs font-extrabold uppercase tracking-widest shadow-xl transition cursor-pointer">
+      <button id="btn-close-reveal" class="px-6 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-blue-400/45 text-sky-200 text-xs font-extrabold uppercase tracking-widest shadow-xl transition cursor-pointer">
         Continuar
       </button>
     </div>
@@ -520,11 +538,11 @@
 
   <!-- DRAWER BOTTOM SHEET: GRADE 1–75 PARA CELULAR -->
   <div id="board-drawer-backdrop" class="hidden fixed inset-0 z-40 bg-slate-950/65 backdrop-blur-sm"></div>
-  <div id="board-drawer" role="dialog" aria-modal="true" aria-labelledby="board-drawer-title" aria-hidden="true" inert class="drawer-closed fixed left-0 right-0 bottom-0 z-50 max-h-[82dvh] bg-slate-900 border-t border-amber-400/35 rounded-t-3xl shadow-2xl flex flex-col p-4">
+  <div id="board-drawer" role="dialog" aria-modal="true" aria-labelledby="board-drawer-title" aria-hidden="true" inert class="drawer-closed fixed left-0 right-0 bottom-0 z-50 max-h-[82dvh] bg-slate-900 border-t border-blue-400/35 rounded-t-3xl shadow-2xl flex flex-col p-4">
     <div class="w-12 h-1.5 rounded-full bg-slate-600/80 mx-auto mb-3"></div>
     <div class="flex items-center justify-between mb-3">
       <div>
-        <h3 id="board-drawer-title" class="text-sm font-black text-amber-300 uppercase tracking-wider">Painel Geral (1–75)</h3>
+        <h3 id="board-drawer-title" class="text-sm font-black text-sky-300 uppercase tracking-wider">Painel Geral (1–75)</h3>
         <p class="text-[11px] text-slate-400">Todas as bolas sorteadas até o momento</p>
       </div>
       <button id="btn-close-board-drawer" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 cursor-pointer">
@@ -538,12 +556,12 @@
 
   <!-- MODAL: GERADOR E CONFERÊNCIA DE CARTELAS -->
   <div id="cards-modal" role="dialog" aria-modal="true" aria-labelledby="cards-modal-title" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md items-center justify-center p-4">
-    <div id="cards-modal-content" class="w-full max-w-6xl max-h-[92vh] bg-slate-900 border border-amber-400/25 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+    <div id="cards-modal-content" class="w-full max-w-6xl max-h-[92vh] bg-slate-900 border border-blue-400/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
 
       <!-- Header Modal -->
       <div class="no-print flex flex-wrap items-center justify-between gap-3 px-6 py-4 bg-slate-950/60 border-b border-white/10">
         <div>
-          <h2 id="cards-modal-title" class="text-xl font-black text-amber-300 tracking-wide">Cartelas & Conferência de Bingo</h2>
+          <h2 id="cards-modal-title" class="text-xl font-black text-sky-300 tracking-wide">Cartelas & Conferência de Bingo</h2>
           <p class="text-xs text-slate-400">Gere cartelas 5x5 para impressão A4, busque por ID e acompanhe os sorteios; só as bolas sorteadas contam para o BINGO.</p>
         </div>
         <button id="btn-close-cards" aria-label="Fechar cartelas" title="Fechar" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 transition cursor-pointer">
@@ -563,7 +581,7 @@
             <option value="6">6 cartelas</option>
             <option value="10">10 cartelas</option>
           </select>
-          <button id="btn-generate-cards" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition cursor-pointer">
+          <button id="btn-generate-cards" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-extrabold transition cursor-pointer">
             + Gerar Cartelas
           </button>
           <button id="btn-print-cards" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition cursor-pointer">
@@ -577,13 +595,13 @@
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-white/10">
             <span class="text-[11px] font-bold text-slate-400">Critério:</span>
-            <select id="select-win-mode" class="bg-transparent text-xs font-bold text-amber-300 outline-none">
+            <select id="select-win-mode" class="bg-transparent text-xs font-bold text-sky-300 outline-none">
               <option value="linha" class="bg-slate-900">Linha / Coluna / Diagonal (Quina)</option>
               <option value="cheia" class="bg-slate-900">Cartela Cheia (BINGO!)</option>
             </select>
           </div>
           <input id="input-search-card" type="text" placeholder="Buscar ID (ex: #001)..."
-            class="w-44 px-3 py-2 rounded-xl bg-slate-800 border border-white/15 text-xs text-slate-100 placeholder-slate-400 outline-none focus:border-amber-400" />
+            class="w-44 px-3 py-2 rounded-xl bg-slate-800 border border-white/15 text-xs text-slate-100 placeholder-slate-400 outline-none focus:border-sky-400" />
         </div>
       </div>
 
@@ -618,11 +636,11 @@
     // 1. CONFIGURAÇÃO E CONSTANTES DO BINGO TRADICIONAL (75 BOLAS)
     // =========================================================================
     const LETTER_CONFIG = {
-      B: { min: 1,  max: 15, color: '#2563eb', hex: 0x2563eb, name: 'Azul' },
-      I: { min: 16, max: 30, color: '#dc2626', hex: 0xdc2626, name: 'Vermelho' },
-      N: { min: 31, max: 45, color: '#f97316', hex: 0xf97316, name: 'Laranja' },
-      G: { min: 46, max: 60, color: '#16a34a', hex: 0x16a34a, name: 'Verde' },
-      O: { min: 61, max: 75, color: '#eab308', hex: 0xeab308, name: 'Dourado' },
+      B: { min: 1,  max: 15, color: '#2563eb', hex: 0x2563eb, ink: '#ffffff', letterInk: '#2563eb', name: 'Azul' },
+      I: { min: 16, max: 30, color: '#dc2626', hex: 0xdc2626, ink: '#ffffff', letterInk: '#dc2626', name: 'Vermelho' },
+      N: { min: 31, max: 45, color: '#f97316', hex: 0xf97316, ink: '#0f172a', letterInk: '#c2410c', name: 'Laranja' },
+      G: { min: 46, max: 60, color: '#15803d', hex: 0x15803d, ink: '#ffffff', letterInk: '#15803d', name: 'Verde' },
+      O: { min: 61, max: 75, color: '#eab308', hex: 0xeab308, ink: '#0f172a', letterInk: '#a16207', name: 'Dourado' },
     };
 
     const LETTERS = ['B', 'I', 'N', 'G', 'O'];
@@ -637,6 +655,14 @@
 
     function getColorForNumber(n) {
       return LETTER_CONFIG[getLetterForNumber(n)].color;
+    }
+
+    function getInkForNumber(n) {
+      return LETTER_CONFIG[getLetterForNumber(n)].ink;
+    }
+
+    function getLetterInkForNumber(n) {
+      return LETTER_CONFIG[getLetterForNumber(n)].letterInk;
     }
 
     // Estado global do jogo
@@ -1405,7 +1431,7 @@
 
     const stageRing = new THREE.Mesh(
       new THREE.TorusGeometry(6.2, 0.04, 16, 100),
-      new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.35 })
+      new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.45 })
     );
     stageRing.rotation.x = Math.PI / 2;
     stageRing.position.y = -1.78;
@@ -1649,6 +1675,7 @@
     function createBallTexture(num) {
       const letter = getLetterForNumber(num);
       const color = getColorForNumber(num);
+      const letterInk = getLetterInkForNumber(num);
       const canvas = document.createElement('canvas');
       canvas.width = 512;
       canvas.height = 256;
@@ -1675,7 +1702,7 @@
 
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = color;
+        ctx.fillStyle = letterInk;
         ctx.font = '900 38px Inter, Arial, sans-serif';
         ctx.fillText(letter, cx, 98);
 
@@ -2372,6 +2399,7 @@
         const hdr = document.createElement('div');
         hdr.className = 'flex items-center justify-center font-black text-xs xl:text-sm py-0.5 rounded-md text-white shadow-sm';
         hdr.style.background = LETTER_CONFIG[letter].color;
+        hdr.style.color = LETTER_CONFIG[letter].ink;
         hdr.textContent = letter;
         targetEl.appendChild(hdr);
       });
@@ -2387,6 +2415,7 @@
             : 'flex items-center justify-center font-semibold text-[11px] xl:text-xs py-0.5 rounded-md bg-slate-800/75 text-slate-400 border border-white/5 transition-all';
           if (isDrawn) {
             cell.style.background = getColorForNumber(num);
+            cell.style.color = getInkForNumber(num);
           }
           targetEl.appendChild(cell);
         }
@@ -2407,7 +2436,7 @@
         ui.hudLastLetter.textContent = '-';
         ui.hudLastLetter.style.color = '#64748b';
         ui.hudLastNumber.textContent = '--';
-        ui.hudLastFive.innerHTML = '<span class="text-xs text-slate-500 italic">Aguardando sorteio...</span>';
+        ui.hudLastFive.innerHTML = '<span class="text-xs text-slate-400 italic">Aguardando sorteio...</span>';
       } else {
         const last = state.drawn[state.drawn.length - 1];
         const letter = getLetterForNumber(last);
@@ -2415,17 +2444,18 @@
 
         ui.hudLastBall.style.background = color;
         ui.hudLastLetter.textContent = letter;
-        ui.hudLastLetter.style.color = color;
+        ui.hudLastLetter.style.color = getLetterInkForNumber(last);
         ui.hudLastNumber.textContent = last;
 
         const lastFive = state.drawn.slice(-6, -1).reverse();
         if (lastFive.length === 0) {
-          ui.hudLastFive.innerHTML = '<span class="text-xs text-slate-500 italic">Primeira bola sorteada!</span>';
+          ui.hudLastFive.innerHTML = '<span class="text-xs text-slate-400 italic">Primeira bola sorteada!</span>';
         } else {
           ui.hudLastFive.innerHTML = lastFive.map(n => {
             const c = getColorForNumber(n);
+            const ink = getInkForNumber(n);
             return `
-              <div class="w-9 h-9 xl:w-10 xl:h-10 rounded-full flex items-center justify-center font-black text-xs xl:text-sm text-white shadow-md border border-white/25 shrink-0" style="background: ${c}">
+              <div class="w-9 h-9 xl:w-10 xl:h-10 rounded-full flex items-center justify-center font-black text-xs xl:text-sm shadow-md border border-white/25 shrink-0" style="background: ${c};color: ${ink}">
                 ${n}
               </div>
             `;
@@ -2453,7 +2483,7 @@
       const letter = getLetterForNumber(num);
       const color = getColorForNumber(num);
       ui.revealBall.style.background = color;
-      ui.revealLetter.style.color = color;
+      ui.revealLetter.style.color = getLetterInkForNumber(num);
       ui.revealLetter.textContent = letter;
       ui.revealNumber.textContent = num;
 
@@ -2831,7 +2861,7 @@
 
         LETTERS.forEach(l => {
           cellsHtml.push(`
-            <div class="py-1 text-center font-black text-xs text-white rounded-md" style="background:${LETTER_CONFIG[l].color}">
+            <div class="py-1 text-center font-black text-xs rounded-md" style="background:${LETTER_CONFIG[l].color};color:${LETTER_CONFIG[l].ink}">
               ${l}
             </div>
           `);
@@ -2865,7 +2895,7 @@
         return `
           <div class="bingo-card-print rounded-2xl p-4 bg-slate-950/75 border ${isWinner ? 'border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.35)]' : 'border-white/10'} flex flex-col gap-2.5">
             <div class="flex items-center justify-between">
-              <span class="font-black text-sm text-amber-300">Cartela ${safeId}</span>
+              <span class="font-black text-sm text-sky-300">Cartela ${safeId}</span>
               ${isWinner
                 ? `<button type="button" data-celebrate="${safeId}" class="no-print px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-black animate-pulse cursor-pointer">BINGO! Comemorar</button>`
                 : `<span class="text-[10px] font-semibold text-slate-400">Amarelo = anotação (não conta p/ BINGO)</span>`
@@ -2879,16 +2909,45 @@
       }).join('');
     }
 
+    function burstDomConfetti() {
+      const host = ui.cardsModal;
+      if (!host) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const colors = ['#2563eb', '#dc2626', '#f97316', '#16a34a', '#eab308', '#38bdf8', '#f59e0b'];
+      for (let i = 0; i < 90; i++) {
+        const piece = document.createElement('span');
+        const size = 6 + Math.random() * 7;
+        piece.style.cssText = 'position:absolute;top:-16px;pointer-events:none;z-index:80;border-radius:2px;';
+        piece.style.left = (Math.random() * 100) + '%';
+        piece.style.width = size + 'px';
+        piece.style.height = (size * 1.6) + 'px';
+        piece.style.background = colors[i % colors.length];
+        host.appendChild(piece);
+        const drift = (Math.random() - 0.5) * 220;
+        const fall = Math.round(window.innerHeight * 0.75);
+        const spin = 360 + Math.random() * 540;
+        const anim = piece.animate([
+          { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+          { transform: 'translate(' + drift + 'px, ' + fall + 'px) rotate(' + spin + 'deg)', opacity: 0.9 },
+        ], { duration: 1800 + Math.random() * 1400, delay: Math.random() * 250, easing: 'cubic-bezier(.17,.67,.35,1)' });
+        anim.onfinish = () => piece.remove();
+        setTimeout(() => piece.remove(), 4000);
+      }
+    }
+
     function handleCardsGridClick(e) {
       const target = e.target instanceof Element ? e.target : null;
       if (!target) return;
 
       const celebrateBtn = target.closest('button[data-celebrate]');
       if (celebrateBtn) {
+        const cardId = celebrateBtn.getAttribute('data-celebrate');
         audio.unlock();
         audio.playBingoFanfare();
         burstConfetti(140, new THREE.Vector3(0, 2.0, 2.0));
-        showToast(`BINGO CONFIRMADO na Cartela ${celebrateBtn.getAttribute('data-celebrate')}!`, 'success');
+        burstDomConfetti();
+        sendToProjector({ type: 'bingo', cardId, winMode: state.winMode });
+        showToast(`BINGO CONFIRMADO na Cartela ${cardId}!`, 'success');
         return;
       }
 
@@ -2971,7 +3030,7 @@
     const labelSpinSpeed = document.getElementById('label-spin-speed');
     const spinDirButtons = Array.from(document.querySelectorAll('button[data-spin-dir]'));
     const ballWeightButtons = Array.from(document.querySelectorAll('button[data-ball-weight]'));
-    const SEG_ACTIVE_CLS = 'flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-amber-500/25 border-amber-400/60 text-amber-200';
+    const SEG_ACTIVE_CLS = 'flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100';
     const SEG_IDLE_CLS = 'flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70';
 
     function syncGlobeControlsUI() {
