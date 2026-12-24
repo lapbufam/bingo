@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="escuro">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -250,6 +250,67 @@
       -webkit-backdrop-filter: none;
     }
 
+    /* Tema claro: DOM claro por overrides; a cena 3D clareia via JS (applyTheme) */
+    html[data-theme="claro"] body { background: #e8eef5; color: #0f172a; }
+    html[data-theme="claro"] .glass-panel {
+      background: linear-gradient(165deg, rgba(255,255,255,0.94) 0%, rgba(226,232,246,0.96) 100%);
+      border-left-color: rgba(37,99,235,0.28);
+      box-shadow: -12px 0 40px rgba(15,23,42,0.12);
+    }
+    html[data-theme="claro"] .glass-card {
+      background: rgba(255,255,255,0.68);
+      border-color: rgba(15,23,42,0.10);
+    }
+    html[data-theme="claro"] .text-slate-100,
+    html[data-theme="claro"] .text-slate-200,
+    html[data-theme="claro"] .text-slate-300 { color: #334155; }
+    html[data-theme="claro"] .text-slate-400 { color: #64748b; }
+    html[data-theme="claro"] .text-sky-200,
+    html[data-theme="claro"] .text-sky-300 { color: #1d4ed8; }
+    html[data-theme="claro"] .text-blue-100 { color: #1e3a8a; }
+    html[data-theme="claro"] .text-emerald-300 { color: #047857; }
+    html[data-theme="claro"] .text-amber-300 { color: #b45309; }
+    html[data-theme="claro"] .text-rose-200 { color: #be123c; }
+    html[data-theme="claro"] .text-rose-400 { color: #e11d48; }
+    html[data-theme="claro"] [class~="bg-slate-950/65"] { background-color: rgba(255,255,255,0.85); }
+    html[data-theme="claro"] [class~="bg-slate-950/80"] { background-color: rgba(15,23,42,0.45); }
+    html[data-theme="claro"] [class~="bg-slate-800"],
+    html[data-theme="claro"] [class~="bg-slate-800/70"],
+    html[data-theme="claro"] [class~="bg-slate-800/75"],
+    html[data-theme="claro"] [class~="bg-slate-800/80"],
+    html[data-theme="claro"] [class~="bg-slate-800/90"],
+    html[data-theme="claro"] [class~="bg-slate-900"],
+    html[data-theme="claro"] [class~="bg-slate-900/90"],
+    html[data-theme="claro"] [class~="bg-slate-700/90"] { background-color: #eef2f7; }
+    html[data-theme="claro"] [class~="hover:bg-slate-700/70"]:hover,
+    html[data-theme="claro"] [class~="hover:bg-slate-700/90"]:hover,
+    html[data-theme="claro"] [class~="hover:bg-slate-800/85"]:hover { background-color: #dbe3ee; }
+    html[data-theme="claro"] .btn-spin-chrome {
+      background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 100%);
+      color: #1e293b;
+      border-color: rgba(15,23,42,0.20);
+    }
+    html[data-theme="claro"] .btn-spin-chrome:hover {
+      background: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%);
+      border-color: rgba(37,99,235,0.55);
+    }
+    html[data-theme="claro"] #board-drawer { background: #f8fafc; color: #0f172a; }
+    html[data-theme="claro"] #settings-modal-content,
+    html[data-theme="claro"] #cards-modal-content { background: #ffffff; }
+    html[data-theme="claro"] #settings-modal [class~="bg-slate-950/60"],
+    html[data-theme="claro"] #cards-modal [class~="bg-slate-950/60"] { background-color: rgba(15,23,42,0.06); }
+    html[data-theme="claro"] [class~="border-white/10"],
+    html[data-theme="claro"] [class~="border-white/15"],
+    html[data-theme="claro"] [class~="border-white/25"] { border-color: rgba(15,23,42,0.12); }
+    html[data-theme="claro"] [class~="text-sky-300/90"] { color: #1d4ed8; }
+    html[data-theme="claro"] [class~="bg-slate-700/90"],
+    html[data-theme="claro"] [class~="bg-slate-800"] { color: #1e293b; }
+    html[data-theme="claro"] #btn-reset {
+      background-color: #eef2f7;
+      color: #be123c;
+      border-color: rgba(190,18,60,0.35);
+    }
+
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
@@ -267,7 +328,8 @@
       #btn-open-projector, #btn-open-board-drawer, #btn-close-board-drawer,
       #btn-close-cards, #btn-generate-cards, #btn-print-cards, #btn-clear-cards,
       #btn-close-reveal, #btn-confirm-cancel, #btn-confirm-ok,
-      button[data-spin-dir], button[data-ball-weight], button[data-presentation-mode] {
+      button[data-spin-dir], button[data-ball-weight], button[data-presentation-mode],
+      button[data-sound-mode], button[data-theme-mode], #btn-open-settings, #btn-close-settings, #btn-sound-master {
         min-height: 44px;
       }
       #btn-reset-cam, #btn-sound, #btn-fullscreen, #btn-close-cards {
@@ -389,6 +451,14 @@
             <span class="hidden sm:inline">Resetar Câmera</span>
           </button>
 
+          <button id="btn-open-settings" title="Configurações (Tecla O)" aria-label="Abrir configurações (Tecla O)"
+            class="p-2 rounded-xl bg-slate-950/65 hover:bg-slate-800/85 border border-white/10 text-sky-200 backdrop-blur-md transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+          </button>
+
           <button id="btn-sound" title="Ligar/Desligar Áudio (Tecla M)" aria-label="Ligar ou desligar áudio (Tecla M)"
             class="p-2 rounded-xl bg-slate-950/65 hover:bg-slate-800/85 border border-white/10 text-sky-200 backdrop-blur-md transition cursor-pointer">
             <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -499,55 +569,6 @@
           Abrir Projetor
         </button>
 
-        <!-- Ajustes do Globo (Velocidade, Sentido e Peso das Bolas) -->
-        <div class="glass-card rounded-xl px-2.5 py-2 flex flex-col gap-1.5">
-          <div class="flex items-center gap-2">
-            <label for="range-spin-speed" class="text-[10px] font-bold uppercase tracking-wider text-slate-300 shrink-0">Velocidade</label>
-            <input id="range-spin-speed" type="range" min="0.5" max="2.0" step="0.1" value="1.0"
-              class="flex-1 min-w-0 h-1.5 accent-sky-400 cursor-pointer" />
-            <span id="label-spin-speed" class="text-[10px] font-extrabold text-sky-300 tabular-nums w-8 text-right shrink-0">1.0×</span>
-          </div>
-
-          <div class="grid grid-cols-2 gap-1.5">
-            <div class="flex items-center gap-1" role="group" aria-label="Sentido do giro">
-              <button type="button" data-spin-dir="1" aria-pressed="true"
-                class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
-                ↻ Horário
-              </button>
-              <button type="button" data-spin-dir="-1" aria-pressed="false"
-                class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
-                ↺ Anti
-              </button>
-            </div>
-
-            <div class="flex items-center gap-1" role="group" aria-label="Peso das bolas">
-              <button type="button" data-ball-weight="leves" aria-pressed="false"
-                class="flex-1 py-1 px-1 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
-                Leves
-              </button>
-              <button type="button" data-ball-weight="normal" aria-pressed="true"
-                class="flex-1 py-1 px-1 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
-                Normal
-              </button>
-              <button type="button" data-ball-weight="pesadas" aria-pressed="false"
-                class="flex-1 py-1 px-1 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
-                Pesadas
-              </button>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-1" role="group" aria-label="Apresentação da bola sorteada">
-            <button type="button" data-presentation-mode="direta" aria-pressed="true"
-              class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
-              Direta
-            </button>
-            <button type="button" data-presentation-mode="letra-numero" aria-pressed="false"
-              class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
-              Letra → Número
-            </button>
-          </div>
-        </div>
-
         <!-- Botão Mobile para abrir a Grade 1–75 em Drawer (Bottom Sheet) -->
         <button id="btn-open-board-drawer"
           class="hidden mobile-only-flex w-full py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-blue-400/30 text-xs font-extrabold text-sky-200 items-center justify-center gap-2 transition cursor-pointer">
@@ -579,6 +600,7 @@
         <span id="reveal-letter" class="text-4xl sm:text-5xl font-black leading-none text-blue-600">B</span>
         <span id="reveal-number" class="text-7xl sm:text-8xl font-black leading-none text-slate-900">1</span>
       </div>
+      <span id="reveal-operator-hint" class="hidden px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/40 text-amber-200 text-[11px] font-bold tracking-wide">Operador: B1</span>
       <button id="btn-close-reveal" class="px-6 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-blue-400/45 text-sky-200 text-xs font-extrabold uppercase tracking-widest shadow-xl transition cursor-pointer">
         Continuar
       </button>
@@ -600,6 +622,127 @@
     </div>
     <div id="board-grid-mobile" class="grid grid-cols-5 gap-1.5 overflow-y-auto smooth-scroll pb-4">
       <!-- Espelho do painel gerado via JS -->
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIGURAÇÕES (aplicação ao vivo, sem Salvar/Cancelar) -->
+  <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md items-center justify-center p-4">
+    <div id="settings-modal-content" class="w-full max-w-md max-h-[92dvh] bg-slate-900 border border-blue-400/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between gap-3 px-5 py-3.5 bg-slate-950/60 border-b border-white/10 shrink-0">
+        <h2 id="settings-modal-title" class="text-base font-black text-sky-300 tracking-wide">Configurações</h2>
+        <button id="btn-close-settings" aria-label="Fechar configurações" title="Fechar (Esc)" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto smooth-scroll p-4 flex flex-col gap-4">
+        <!-- Globo: velocidade, sentido, peso -->
+        <section aria-label="Globo">
+          <h3 class="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Globo</h3>
+          <div class="glass-card rounded-xl px-2.5 py-2 flex flex-col gap-1.5">
+            <div class="flex items-center gap-2">
+              <label for="range-spin-speed" class="text-[10px] font-bold uppercase tracking-wider text-slate-300 shrink-0">Velocidade</label>
+              <input id="range-spin-speed" type="range" min="0.5" max="2.0" step="0.1" value="1.0"
+                class="flex-1 min-w-0 h-1.5 accent-sky-400 cursor-pointer" />
+              <span id="label-spin-speed" class="text-[10px] font-extrabold text-sky-300 tabular-nums w-8 text-right shrink-0">1.0×</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+              <div class="flex items-center gap-1" role="group" aria-label="Sentido do giro">
+                <button type="button" data-spin-dir="1" aria-pressed="true"
+                  class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
+                  ↻ Horário
+                </button>
+                <button type="button" data-spin-dir="-1" aria-pressed="false"
+                  class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                  ↺ Anti
+                </button>
+              </div>
+
+              <div class="flex items-center gap-1" role="group" aria-label="Peso das bolas">
+                <button type="button" data-ball-weight="leves" aria-pressed="false"
+                  class="flex-1 py-1 px-1 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                  Leves
+                </button>
+                <button type="button" data-ball-weight="normal" aria-pressed="true"
+                  class="flex-1 py-1 px-1 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
+                  Normal
+                </button>
+                <button type="button" data-ball-weight="pesadas" aria-pressed="false"
+                  class="flex-1 py-1 px-1 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                  Pesadas
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Apresentação da bola sorteada -->
+        <section aria-label="Apresentação">
+          <h3 class="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Apresentação</h3>
+          <div class="flex items-center gap-1" role="group" aria-label="Apresentação da bola sorteada">
+            <button type="button" data-presentation-mode="direta" aria-pressed="true"
+              class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
+              Direta
+            </button>
+            <button type="button" data-presentation-mode="letra-numero" aria-pressed="false"
+              class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+              Letra → Número
+            </button>
+          </div>
+        </section>
+
+        <!-- Som: liga/desliga (espelho do botão do topo) e modo -->
+        <section aria-label="Som">
+          <h3 class="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Som</h3>
+          <div class="flex flex-col gap-1.5">
+            <button type="button" id="btn-sound-master" aria-pressed="true"
+              class="w-full py-1.5 px-2.5 rounded-lg text-[11px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-200 hover:bg-slate-700/70">
+              Som: Ligado
+            </button>
+            <div class="flex items-center gap-1" role="group" aria-label="Modo de som das bolas">
+              <button type="button" data-sound-mode="so-giro" aria-pressed="true"
+                class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
+                Só o giro
+              </button>
+              <button type="button" data-sound-mode="completo" aria-pressed="false"
+                class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                Completo
+              </button>
+            </div>
+            <p class="text-[10px] leading-snug text-slate-400">“Só o giro” toca apenas o som do globo girando; as bolas em movimento ficam mudas.</p>
+          </div>
+        </section>
+
+        <!-- Tema -->
+        <section aria-label="Tema">
+          <h3 class="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Tema</h3>
+          <div class="flex items-center gap-1" role="group" aria-label="Tema visual">
+            <button type="button" data-theme-mode="escuro" aria-pressed="true"
+              class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
+              Escuro
+            </button>
+            <button type="button" data-theme-mode="claro" aria-pressed="false"
+              class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+              Claro
+            </button>
+          </div>
+        </section>
+
+        <!-- Critério de vitória -->
+        <section aria-label="Vitória">
+          <h3 class="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Vitória</h3>
+          <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-white/10">
+            <span class="text-[11px] font-bold text-slate-400">Critério:</span>
+            <select id="select-win-mode" class="bg-transparent text-xs font-bold text-sky-300 outline-none flex-1 min-w-0">
+              <option value="linha" class="bg-slate-900">Linha / Coluna / Diagonal (Quina)</option>
+              <option value="cheia" class="bg-slate-900">Cartela Cheia (BINGO!)</option>
+            </select>
+          </div>
+        </section>
+      </div>
     </div>
   </div>
 
@@ -642,13 +785,6 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-white/10">
-            <span class="text-[11px] font-bold text-slate-400">Critério:</span>
-            <select id="select-win-mode" class="bg-transparent text-xs font-bold text-sky-300 outline-none">
-              <option value="linha" class="bg-slate-900">Linha / Coluna / Diagonal (Quina)</option>
-              <option value="cheia" class="bg-slate-900">Cartela Cheia (BINGO!)</option>
-            </select>
-          </div>
           <input id="input-search-card" type="text" placeholder="Buscar ID (ex: #001)..."
             class="w-44 px-3 py-2 rounded-xl bg-slate-800 border border-white/15 text-xs text-slate-100 placeholder-slate-400 outline-none focus:border-sky-400" />
         </div>
@@ -716,6 +852,8 @@
       spinDir: 1,
       ballWeight: 'normal',
       presentationMode: 'direta',
+      soundMode: 'so-giro',
+      theme: 'escuro',
       nextCardSeq: 1,
       revealTimeout: null,
       hatchTimeout: null,
@@ -726,6 +864,8 @@
     const VALID_WIN_MODES = ['linha', 'cheia'];
     const VALID_BALL_WEIGHTS = ['leves', 'normal', 'pesadas'];
     const VALID_PRESENTATION_MODES = ['direta', 'letra-numero'];
+    const VALID_SOUND_MODES = ['so-giro', 'completo'];
+    const VALID_THEMES = ['escuro', 'claro'];
     const WEIGHT_PRESETS = {
       leves: {
         gravity: -14.5,
@@ -888,6 +1028,9 @@
         state.spinDir = parsed.spinDir === -1 ? -1 : 1;
         state.ballWeight = VALID_BALL_WEIGHTS.includes(parsed.ballWeight) ? parsed.ballWeight : 'normal';
         state.presentationMode = VALID_PRESENTATION_MODES.includes(parsed.presentationMode) ? parsed.presentationMode : 'direta';
+        state.soundEnabled = parsed.soundEnabled !== false;
+        state.soundMode = VALID_SOUND_MODES.includes(parsed.soundMode) ? parsed.soundMode : 'so-giro';
+        state.theme = VALID_THEMES.includes(parsed.theme) ? parsed.theme : 'escuro';
       } catch (e) {
         console.warn('Erro ao carregar cartelas:', e);
       }
@@ -904,6 +1047,9 @@
           spinDir: state.spinDir,
           ballWeight: state.ballWeight,
           presentationMode: state.presentationMode,
+          soundEnabled: state.soundEnabled,
+          soundMode: state.soundMode,
+          theme: state.theme,
         }));
       } catch (e) {
         console.warn('Erro ao salvar cartelas:', e);
@@ -914,6 +1060,10 @@
       const winModeSelect = document.getElementById('select-win-mode');
       if (winModeSelect) winModeSelect.value = state.winMode;
       syncGlobeControlsUI();
+      audio.setEnabled(state.soundEnabled);
+      audio.setMode(state.soundMode);
+      syncSoundUI();
+      applyTheme(state.theme);
       targetAngularVel = getTargetSpinVel(BASE_IDLE_SPEED);
       globeAngularVel = targetAngularVel;
 
@@ -951,6 +1101,7 @@
       constructor() {
         this.ctx = null;
         this.enabled = true;
+        this.mode = 'so-giro';
         this.lastClackTime = 0;
         this.noiseBuffer = null;
 
@@ -1077,6 +1228,10 @@
         }
       }
 
+      setMode(val) {
+        this.mode = val === 'completo' ? 'completo' : 'so-giro';
+      }
+
       // Clique mecânico da manivela / acionamento do giro ou sorteio
       playCrankEngage(isDraw = true) {
         if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
@@ -1103,6 +1258,7 @@
 
       // Knock de madeira contra madeira: corpo grave e curto, sem o anel agudo de resina/latão
       playBallClack(intensity = 0.5) {
+        if (this.mode !== 'completo') return;
         if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
         const now = this.ctx.currentTime;
         if (now - this.lastClackTime < 0.028) return;
@@ -1188,6 +1344,7 @@
 
       // Rolagem de madeira da bolinha descendo pela calha
       playChuteRoll() {
+        if (this.mode !== 'completo') return;
         if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
         const now = this.ctx.currentTime;
 
@@ -1234,6 +1391,7 @@
 
       // Impacto amortecido da bolinha pesada caindo na bandeja de veludo
       playTrayLand() {
+        if (this.mode !== 'completo') return;
         if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
         const now = this.ctx.currentTime;
         const bounces = [
@@ -1327,6 +1485,20 @@
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x070a14);
     scene.fog = new THREE.FogExp2(0x070a14, 0.028);
+
+    function applyTheme(theme) {
+      const light = theme === 'claro';
+      document.documentElement.dataset.theme = light ? 'claro' : 'escuro';
+      const sceneColor = light ? 0xdfe8f2 : 0x070a14;
+      if (scene.background && typeof scene.background.set === 'function') scene.background.set(sceneColor);
+      if (scene.fog) {
+        scene.fog.color.set(sceneColor);
+        scene.fog.density = light ? 0.016 : 0.028;
+      }
+      scene.traverse(obj => {
+        if (obj.isHemisphereLight) obj.groundColor.set(light ? 0xb8c7dd : 0x0f172a);
+      });
+    }
 
     const camera = new THREE.PerspectiveCamera(40, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 100);
     const DEFAULT_CAM_POS = new THREE.Vector3(0.4, 3.6, 13.8);
@@ -2011,6 +2183,10 @@
       btnUndo: document.getElementById('btn-undo'),
       btnReset: document.getElementById('btn-reset'),
       btnCards: document.getElementById('btn-cards'),
+      btnOpenSettings: document.getElementById('btn-open-settings'),
+      settingsModal: document.getElementById('settings-modal'),
+      btnCloseSettings: document.getElementById('btn-close-settings'),
+      btnSoundMaster: document.getElementById('btn-sound-master'),
       btnSound: document.getElementById('btn-sound'),
       iconSoundOn: document.getElementById('icon-sound-on'),
       iconSoundOff: document.getElementById('icon-sound-off'),
@@ -2023,6 +2199,7 @@
       revealLetter: document.getElementById('reveal-letter'),
       revealNumber: document.getElementById('reveal-number'),
       btnCloseReveal: document.getElementById('btn-close-reveal'),
+      revealOperatorHint: document.getElementById('reveal-operator-hint'),
       boardDrawer: document.getElementById('board-drawer'),
       boardDrawerBackdrop: document.getElementById('board-drawer-backdrop'),
       btnOpenBoardDrawer: document.getElementById('btn-open-board-drawer'),
@@ -2589,6 +2766,8 @@
       ui.revealNumber.className = letterOnly ? `${REVEAL_NUMBER_CLS} hidden` : REVEAL_NUMBER_CLS;
       if (letterOnly) ui.revealNumber.setAttribute('aria-hidden', 'true');
       else ui.revealNumber.removeAttribute('aria-hidden');
+      // Só a tela do operador: ele precisa saber a bola completa já, para anunciar como quiser
+      if (ui.revealOperatorHint) ui.revealOperatorHint.classList.toggle('hidden', !letterOnly);
       if (ui.btnCloseReveal) ui.btnCloseReveal.textContent = letterOnly ? 'Revelar número' : 'Continuar';
     }
 
@@ -2625,6 +2804,7 @@
       ui.revealLetter.textContent = letter;
       ui.revealNumber.textContent = num;
       ui.revealNumber.style.color = WOOD_INK;
+      if (ui.revealOperatorHint) ui.revealOperatorHint.textContent = `Operador: ${letter}${num}`;
       applyRevealStage();
 
       const active = document.activeElement;
@@ -3159,13 +3339,26 @@
       pauseRevealAutoClose();
     });
 
-    ui.btnSound.addEventListener('click', () => {
+    function syncSoundUI() {
+      audio.setEnabled(state.soundEnabled);
+      audio.setMode(state.soundMode);
+      if (ui.iconSoundOn) ui.iconSoundOn.classList.toggle('hidden', !state.soundEnabled);
+      if (ui.iconSoundOff) ui.iconSoundOff.classList.toggle('hidden', state.soundEnabled);
+      if (ui.btnSoundMaster) {
+        ui.btnSoundMaster.textContent = state.soundEnabled ? 'Som: Ligado' : 'Som: Desligado';
+        ui.btnSoundMaster.setAttribute('aria-pressed', state.soundEnabled ? 'true' : 'false');
+      }
+    }
+
+    function toggleSoundMaster() {
       audio.unlock();
       state.soundEnabled = !state.soundEnabled;
-      audio.setEnabled(state.soundEnabled);
-      ui.iconSoundOn.classList.toggle('hidden', !state.soundEnabled);
-      ui.iconSoundOff.classList.toggle('hidden', state.soundEnabled);
-    });
+      syncSoundUI();
+      saveCards();
+    }
+
+    ui.btnSound.addEventListener('click', toggleSoundMaster);
+    if (ui.btnSoundMaster) ui.btnSoundMaster.addEventListener('click', toggleSoundMaster);
 
     ui.btnFullscreen.addEventListener('click', () => {
       if (!document.fullscreenElement) {
@@ -3188,6 +3381,8 @@
     const spinDirButtons = Array.from(document.querySelectorAll('button[data-spin-dir]'));
     const ballWeightButtons = Array.from(document.querySelectorAll('button[data-ball-weight]'));
     const presentationButtons = Array.from(document.querySelectorAll('button[data-presentation-mode]'));
+    const soundModeButtons = Array.from(document.querySelectorAll('button[data-sound-mode]'));
+    const themeButtons = Array.from(document.querySelectorAll('button[data-theme-mode]'));
     const SEG_ACTIVE_CLS = 'flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100';
     const SEG_IDLE_CLS = 'flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70';
 
@@ -3209,6 +3404,16 @@
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         btn.className = active ? SEG_ACTIVE_CLS : SEG_IDLE_CLS;
       });
+      soundModeButtons.forEach(btn => {
+        const active = btn.getAttribute('data-sound-mode') === state.soundMode;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.className = active ? SEG_ACTIVE_CLS : SEG_IDLE_CLS;
+      });
+      themeButtons.forEach(btn => {
+        const active = btn.getAttribute('data-theme-mode') === state.theme;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.className = active ? SEG_ACTIVE_CLS : SEG_IDLE_CLS;
+      });
     }
 
     function applyCurrentSpinTarget() {
@@ -3225,6 +3430,9 @@
         spinDir: state.spinDir,
         ballWeight: state.ballWeight,
         presentationMode: state.presentationMode,
+        soundEnabled: state.soundEnabled,
+        soundMode: state.soundMode,
+        theme: state.theme,
       });
     }
 
@@ -3268,6 +3476,63 @@
         broadcastGlobeSettings();
       });
     });
+    soundModeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-sound-mode');
+        if (!VALID_SOUND_MODES.includes(mode)) return;
+        state.soundMode = mode;
+        audio.setMode(mode);
+        syncGlobeControlsUI();
+        saveCards();
+        broadcastGlobeSettings();
+      });
+    });
+    themeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const theme = btn.getAttribute('data-theme-mode');
+        if (!VALID_THEMES.includes(theme)) return;
+        state.theme = theme;
+        applyTheme(theme);
+        syncGlobeControlsUI();
+        saveCards();
+        broadcastGlobeSettings();
+      });
+    });
+
+    // Modal de Configurações (aplicação ao vivo; fecha com X, fundo ou Esc)
+    let settingsReturnFocus = null;
+    function openSettingsModal() {
+      if (!ui.settingsModal) return;
+      const active = document.activeElement;
+      if (!ui.settingsModal.contains(active)) {
+        settingsReturnFocus = active && active !== document.body ? active : ui.btnOpenSettings;
+      }
+      ui.settingsModal.classList.remove('hidden');
+      ui.settingsModal.classList.add('flex');
+      syncGlobeControlsUI();
+      syncSoundUI();
+      if (ui.btnCloseSettings) ui.btnCloseSettings.focus({ preventScroll: true });
+    }
+    function closeSettingsModal() {
+      if (!ui.settingsModal) return;
+      const wasOpen = !ui.settingsModal.classList.contains('hidden');
+      ui.settingsModal.classList.add('hidden');
+      ui.settingsModal.classList.remove('flex');
+      if (wasOpen) {
+        const target = settingsReturnFocus || ui.btnOpenSettings;
+        settingsReturnFocus = null;
+        if (target && document.contains(target) && typeof target.focus === 'function') {
+          target.focus({ preventScroll: true });
+        }
+      }
+    }
+    if (ui.btnOpenSettings) ui.btnOpenSettings.addEventListener('click', openSettingsModal);
+    if (ui.btnCloseSettings) ui.btnCloseSettings.addEventListener('click', closeSettingsModal);
+    if (ui.settingsModal) {
+      ui.settingsModal.addEventListener('click', (e) => {
+        if (e.target === ui.settingsModal) closeSettingsModal();
+      });
+    }
 
     // Modal de Cartelas
     let cardsModalReturnFocus = null;
@@ -3396,6 +3661,7 @@
       const confirmModal = document.getElementById('confirm-modal');
       const candidates = [
         confirmModal,
+        ui.settingsModal,
         ui.cardsModal,
         ui.boardDrawer,
         ui.revealOverlay
@@ -3420,6 +3686,7 @@
 
       const confirmModal = document.getElementById('confirm-modal');
       const confirmOpen = !confirmModal.classList.contains('hidden');
+      const settingsOpen = ui.settingsModal && !ui.settingsModal.classList.contains('hidden');
       const cardsOpen = !ui.cardsModal.classList.contains('hidden');
       const revealOpen = !ui.revealOverlay.classList.contains('hidden');
       const drawerOpen = ui.boardDrawer.classList.contains('drawer-open');
@@ -3456,6 +3723,10 @@
           closeConfirmModal();
           return;
         }
+        if (settingsOpen) {
+          closeSettingsModal();
+          return;
+        }
         if (revealOpen) closeRevealOverlay();
         if (drawerOpen) closeBoardDrawer();
         if (cardsOpen) closeCardsModal();
@@ -3471,24 +3742,28 @@
           advanceRevealOverlay();
           return;
         }
-        if (confirmOpen || cardsOpen) return;
+        if (confirmOpen || cardsOpen || settingsOpen) return;
         e.preventDefault();
         drawNextBall();
       } else if (e.key.toLowerCase() === 'g') {
-        if (confirmOpen || cardsOpen || revealOpen) return;
+        if (confirmOpen || cardsOpen || revealOpen || settingsOpen) return;
         spinGlobeOnly();
       } else if (e.key.toLowerCase() === 'c') {
-        if (confirmOpen || cardsOpen || revealOpen) return;
+        if (confirmOpen || cardsOpen || revealOpen || settingsOpen) return;
         ui.btnResetCam.click();
       } else if (e.key.toLowerCase() === 'm') {
-        if (confirmOpen || cardsOpen || revealOpen) return;
+        if (confirmOpen || cardsOpen || revealOpen || settingsOpen) return;
         ui.btnSound.click();
       } else if (e.key.toLowerCase() === 'f') {
-        if (confirmOpen || cardsOpen || revealOpen) return;
+        if (confirmOpen || cardsOpen || revealOpen || settingsOpen) return;
         ui.btnFullscreen.click();
       } else if (e.key.toLowerCase() === 'p') {
-        if (confirmOpen || cardsOpen || revealOpen) return;
+        if (confirmOpen || cardsOpen || revealOpen || settingsOpen) return;
         openProjectorWindow();
+      } else if (e.key.toLowerCase() === 'o') {
+        if (confirmOpen || cardsOpen || revealOpen) return;
+        if (settingsOpen) closeSettingsModal();
+        else openSettingsModal();
       }
     });
 
@@ -3521,6 +3796,9 @@
         spinSpeed: state.spinSpeed,
         spinDir: state.spinDir,
         ballWeight: state.ballWeight,
+        soundEnabled: state.soundEnabled,
+        soundMode: state.soundMode,
+        theme: state.theme,
       };
     }
 

@@ -7,6 +7,23 @@ import { createSyncBus } from './sync.js';
 const LETTERS = ['B', 'I', 'N', 'G', 'O'];
 const WOOD_INK = '#3b2310'; // impressão queimada sobre a madeira natural
 
+let currentTheme = 'escuro';
+function applyTheme(theme) {
+  currentTheme = theme === 'claro' ? 'claro' : 'escuro';
+  document.documentElement.dataset.theme = currentTheme;
+  if (!scene) return;
+  const light = currentTheme === 'claro';
+  const sceneColor = light ? 0xdfe8f2 : 0x070a14;
+  if (scene.background && typeof scene.background.set === 'function') scene.background.set(sceneColor);
+  if (scene.fog) {
+    scene.fog.color.set(sceneColor);
+    scene.fog.density = light ? 0.016 : 0.028;
+  }
+  scene.traverse(obj => {
+    if (obj.isHemisphereLight) obj.groundColor.set(light ? 0xb8c7dd : 0x0f172a);
+  });
+}
+
 function getLetterForNumber(n) {
   if (n <= 15) return 'B';
   if (n <= 30) return 'I';
@@ -504,6 +521,7 @@ function initScene() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x070a14);
   scene.fog = new THREE.FogExp2(0x070a14, 0.028);
+  applyTheme(currentTheme);
 
   camera = new THREE.PerspectiveCamera(40, (container.clientWidth || 1280) / Math.max(1, container.clientHeight || 720), 0.1, 100);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -949,6 +967,9 @@ function applyProjectorState(state) {
   if (VALID_BALL_WEIGHTS.includes(state.ballWeight)) {
     globeSettings.ballWeight = state.ballWeight;
   }
+  if (state.theme === 'claro' || state.theme === 'escuro') {
+    applyTheme(state.theme);
+  }
 
   if (threeReady) {
     syncBallsFromState(state, drawn, seen);
@@ -1358,6 +1379,9 @@ syncBus.onMessage((message) => {
       }
       if (VALID_BALL_WEIGHTS.includes(message.ballWeight)) {
         globeSettings.ballWeight = message.ballWeight;
+      }
+      if (message.theme === 'claro' || message.theme === 'escuro') {
+        applyTheme(message.theme);
       }
       if (threeReady) applySpinTargetFromPhase();
       break;

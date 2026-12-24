@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="escuro">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -115,6 +115,32 @@
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
+
+    /* Tema claro: DOM claro por overrides; a cena 3D clareia via JS (applyTheme) */
+    html[data-theme="claro"] body { background: #e8eef5; color: #0f172a; }
+    html[data-theme="claro"] .glass-panel {
+      background: linear-gradient(165deg, rgba(255,255,255,0.94) 0%, rgba(226,232,246,0.96) 100%);
+      border-left-color: rgba(37,99,235,0.28);
+      box-shadow: -12px 0 40px rgba(15,23,42,0.12);
+    }
+    html[data-theme="claro"] .glass-card {
+      background: rgba(255,255,255,0.68);
+      border-color: rgba(15,23,42,0.10);
+    }
+    html[data-theme="claro"] .text-slate-100,
+    html[data-theme="claro"] .text-slate-200,
+    html[data-theme="claro"] .text-slate-300 { color: #334155; }
+    html[data-theme="claro"] .text-slate-400 { color: #64748b; }
+    html[data-theme="claro"] .text-sky-200,
+    html[data-theme="claro"] .text-sky-300 { color: #1d4ed8; }
+    html[data-theme="claro"] [class~="bg-slate-950/50"],
+    html[data-theme="claro"] [class~="bg-slate-950/65"] { background-color: rgba(255,255,255,0.85); }
+    html[data-theme="claro"] [class~="bg-slate-950/75"] { background-color: rgba(255,255,255,0.90); }
+    html[data-theme="claro"] [class~="bg-slate-950/80"] { background-color: #eef2f7; }
+    html[data-theme="claro"] [class~="bg-slate-800/75"] { background-color: #dbe3ee; }
+    html[data-theme="claro"] [class~="text-sky-300/90"] { color: #1d4ed8; }
+    html[data-theme="claro"] [class~="border-white/10"],
+    html[data-theme="claro"] [class~="border-white/15"] { border-color: rgba(15,23,42,0.12); }
 
     @keyframes ballPopIn {
       0% { transform: scale(0.2) rotate(-18deg); opacity: 0; }
