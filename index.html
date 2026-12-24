@@ -186,6 +186,15 @@
       animation: ballPopIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
+    @keyframes numberPopIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      60% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-number-pop {
+      animation: numberPopIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
     /* Bolinha 3D estilizada em CSS para HUD e Destaque */
     .bingo-ball-badge {
       position: relative;
@@ -213,6 +222,34 @@
       z-index: 1;
     }
 
+    /* Madeira natural das bolas: badges DOM, células da grade e cabeçalhos */
+    .bingo-ball-wood {
+      background:
+        radial-gradient(circle at 32% 28%, rgba(255,255,255,0.38), rgba(255,255,255,0) 42%),
+        repeating-linear-gradient(94deg, rgba(122,78,34,0.16) 0 2px, rgba(122,78,34,0) 2px 7px),
+        linear-gradient(165deg, #dcb57e 0%, #cfa26d 55%, #bf9257 100%);
+    }
+    .bingo-ball-wood::after {
+      background: radial-gradient(circle at 50% 42%, rgba(255,244,214,0.45), rgba(255,244,214,0) 72%);
+    }
+    .wood-cell-bg {
+      background:
+        repeating-linear-gradient(94deg, rgba(122,78,34,0.14) 0 2px, rgba(122,78,34,0) 2px 6px),
+        linear-gradient(165deg, #dcb57e 0%, #caa26a 60%, #bf9257 100%);
+    }
+    .wood-header-bg {
+      background:
+        repeating-linear-gradient(94deg, rgba(255,244,214,0.20) 0 2px, rgba(255,244,214,0) 2px 6px),
+        linear-gradient(165deg, #a97c46 0%, #9c6f3d 60%, #8a5f31 100%);
+    }
+
+    /* Fase só-letra: fundo opaco para nada atrás do overlay legível (badge, grade, bandeja) */
+    .reveal-backdrop-letter {
+      background: #020617;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
@@ -230,7 +267,7 @@
       #btn-open-projector, #btn-open-board-drawer, #btn-close-board-drawer,
       #btn-close-cards, #btn-generate-cards, #btn-print-cards, #btn-clear-cards,
       #btn-close-reveal, #btn-confirm-cancel, #btn-confirm-ok,
-      button[data-spin-dir], button[data-ball-weight] {
+      button[data-spin-dir], button[data-ball-weight], button[data-presentation-mode] {
         min-height: 44px;
       }
       #btn-reset-cam, #btn-sound, #btn-fullscreen, #btn-close-cards {
@@ -310,7 +347,8 @@
       }
       .animate-spin,
       .animate-pulse,
-      .animate-ball-pop {
+      .animate-ball-pop,
+      .animate-number-pop {
         animation: none !important;
       }
       #board-drawer {
@@ -497,6 +535,17 @@
               </button>
             </div>
           </div>
+
+          <div class="flex items-center gap-1" role="group" aria-label="Apresentação da bola sorteada">
+            <button type="button" data-presentation-mode="direta" aria-pressed="true"
+              class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
+              Direta
+            </button>
+            <button type="button" data-presentation-mode="letra-numero" aria-pressed="false"
+              class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+              Letra → Número
+            </button>
+          </div>
         </div>
 
         <!-- Botão Mobile para abrir a Grade 1–75 em Drawer (Bottom Sheet) -->
@@ -644,6 +693,7 @@
     };
 
     const LETTERS = ['B', 'I', 'N', 'G', 'O'];
+    const WOOD_INK = '#3b2310'; // impressão queimada sobre a madeira natural
 
     function getLetterForNumber(n) {
       if (n <= 15) return 'B';
@@ -651,18 +701,6 @@
       if (n <= 45) return 'N';
       if (n <= 60) return 'G';
       return 'O';
-    }
-
-    function getColorForNumber(n) {
-      return LETTER_CONFIG[getLetterForNumber(n)].color;
-    }
-
-    function getInkForNumber(n) {
-      return LETTER_CONFIG[getLetterForNumber(n)].ink;
-    }
-
-    function getLetterInkForNumber(n) {
-      return LETTER_CONFIG[getLetterForNumber(n)].letterInk;
     }
 
     // Estado global do jogo
@@ -677,6 +715,7 @@
       spinSpeed: 1.0,
       spinDir: 1,
       ballWeight: 'normal',
+      presentationMode: 'direta',
       nextCardSeq: 1,
       revealTimeout: null,
       hatchTimeout: null,
@@ -686,6 +725,7 @@
     const STORAGE_KEY = 'bingo75_cards_v1';
     const VALID_WIN_MODES = ['linha', 'cheia'];
     const VALID_BALL_WEIGHTS = ['leves', 'normal', 'pesadas'];
+    const VALID_PRESENTATION_MODES = ['direta', 'letra-numero'];
     const WEIGHT_PRESETS = {
       leves: {
         gravity: -14.5,
@@ -847,6 +887,7 @@
         state.spinSpeed = Number.isFinite(parsedSpeed) ? Math.min(2.0, Math.max(0.5, Math.round(parsedSpeed * 10) / 10)) : 1.0;
         state.spinDir = parsed.spinDir === -1 ? -1 : 1;
         state.ballWeight = VALID_BALL_WEIGHTS.includes(parsed.ballWeight) ? parsed.ballWeight : 'normal';
+        state.presentationMode = VALID_PRESENTATION_MODES.includes(parsed.presentationMode) ? parsed.presentationMode : 'direta';
       } catch (e) {
         console.warn('Erro ao carregar cartelas:', e);
       }
@@ -862,6 +903,7 @@
           spinSpeed: state.spinSpeed,
           spinDir: state.spinDir,
           ballWeight: state.ballWeight,
+          presentationMode: state.presentationMode,
         }));
       } catch (e) {
         console.warn('Erro ao salvar cartelas:', e);
@@ -951,14 +993,14 @@
         if (!this.ctx || !this.noiseBuffer || this.spinGraphReady) return;
         const now = this.ctx.currentTime;
 
-        // 1. Ruído filtrado simulando bolinhas pesadas rolando na gaiola de latão
+        // 1. Ruído filtrado simulando bolas de madeira rolando na gaiola
         const noiseSrc = this.ctx.createBufferSource();
         noiseSrc.buffer = this.noiseBuffer;
         noiseSrc.loop = true;
 
         this.rumbleFilter = this.ctx.createBiquadFilter();
         this.rumbleFilter.type = 'bandpass';
-        this.rumbleFilter.frequency.setValueAtTime(340, now);
+        this.rumbleFilter.frequency.setValueAtTime(210, now);
         this.rumbleFilter.Q.setValueAtTime(1.4, now);
 
         const rumbleGain = this.ctx.createGain();
@@ -974,17 +1016,17 @@
         this.lfoOsc.connect(this.lfoGain);
         this.lfoGain.connect(rumbleGain.gain);
 
-        // 2. Zumbido mecânico grave do eixo/gaiola metálica girando
+        // 2. Zumbido mecânico grave do eixo/gaiola metálica girando (a gaiola continua metálica)
         this.whirOsc = this.ctx.createOscillator();
         this.whirOsc.type = 'triangle';
-        this.whirOsc.frequency.setValueAtTime(72, now);
+        this.whirOsc.frequency.setValueAtTime(56, now);
 
         const whirFilter = this.ctx.createBiquadFilter();
         whirFilter.type = 'lowpass';
         whirFilter.frequency.setValueAtTime(240, now);
 
         this.whirGain = this.ctx.createGain();
-        this.whirGain.gain.setValueAtTime(0.18, now);
+        this.whirGain.gain.setValueAtTime(0.07, now);
 
         // Ganho mestre contínuo (começa em 0)
         this.spinMasterGain = this.ctx.createGain();
@@ -1022,8 +1064,8 @@
         const targetGain = speedNorm * 0.14 * ballFactor;
 
         this.spinMasterGain.gain.setTargetAtTime(targetGain, now, 0.06);
-        this.rumbleFilter.frequency.setTargetAtTime(240 + speedNorm * 460, now, 0.08);
-        this.whirOsc.frequency.setTargetAtTime(58 + speedNorm * 68, now, 0.08);
+        this.rumbleFilter.frequency.setTargetAtTime(170 + speedNorm * 280, now, 0.08);
+        this.whirOsc.frequency.setTargetAtTime(46 + speedNorm * 34, now, 0.08);
         // 4 pás por volta => frequência de modulação proporcional à velocidade angular
         this.lfoOsc.frequency.setTargetAtTime(Math.max(1.2, (speed / (Math.PI * 2)) * 4), now, 0.08);
       }
@@ -1059,7 +1101,7 @@
         });
       }
 
-      // Som encorpado de colisão de bolinhas mais pesadas (resina fenólica contra latão/bola)
+      // Knock de madeira contra madeira: corpo grave e curto, sem o anel agudo de resina/latão
       playBallClack(intensity = 0.5) {
         if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
         const now = this.ctx.currentTime;
@@ -1071,23 +1113,23 @@
         const gain = this.ctx.createGain();
         const filter = this.ctx.createBiquadFilter();
 
-        // Transiente seco + corpo mais grave para sensação de peso
+        // Transiente de madeira: fundamental caindo rápido, decaimento curto
         osc.type = 'triangle';
-        const baseFreq = 460 + Math.random() * 340;
+        const baseFreq = 300 + Math.random() * 180;
         osc.frequency.setValueAtTime(baseFreq, now);
-        osc.frequency.exponentialRampToValueAtTime(145, now + 0.042);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.035);
 
         bodyOsc.type = 'sine';
-        bodyOsc.frequency.setValueAtTime(195 + Math.random() * 85, now);
-        bodyOsc.frequency.exponentialRampToValueAtTime(85, now + 0.05);
+        bodyOsc.frequency.setValueAtTime(150 + Math.random() * 60, now);
+        bodyOsc.frequency.exponentialRampToValueAtTime(68, now + 0.045);
 
         filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(920 + Math.random() * 480, now);
-        filter.Q.setValueAtTime(2.0, now);
+        filter.frequency.setValueAtTime(520 + Math.random() * 260, now);
+        filter.Q.setValueAtTime(1.1, now);
 
-        const vol = Math.min(0.18, Math.max(0.025, intensity * 0.14));
+        const vol = Math.min(0.16, Math.max(0.02, intensity * 0.12));
         gain.gain.setValueAtTime(vol, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
 
         osc.connect(filter);
         filter.connect(gain);
@@ -1096,8 +1138,26 @@
 
         osc.start(now);
         bodyOsc.start(now);
-        osc.stop(now + 0.06);
-        bodyOsc.stop(now + 0.06);
+        osc.stop(now + 0.05);
+        bodyOsc.stop(now + 0.05);
+
+        // Tick de ataque: ruído curtíssimo filtrado, o "toc" da madeira
+        if (this.noiseBuffer) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          src.playbackRate.value = 0.8 + Math.random() * 0.4;
+          const tickFilter = this.ctx.createBiquadFilter();
+          tickFilter.type = 'lowpass';
+          tickFilter.frequency.setValueAtTime(1600, now);
+          const tickGain = this.ctx.createGain();
+          tickGain.gain.setValueAtTime(vol * 0.5, now);
+          tickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+          src.connect(tickFilter);
+          tickFilter.connect(tickGain);
+          tickGain.connect(this.ctx.destination);
+          src.start(now);
+          src.stop(now + 0.03);
+        }
       }
 
       // Trava metálica da portinhola abrindo ou fechando
@@ -1126,24 +1186,24 @@
         osc.stop(now + 0.11);
       }
 
-      // Rolagem metálica da bolinha descendo pela calha
+      // Rolagem de madeira da bolinha descendo pela calha
       playChuteRoll() {
         if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
         const now = this.ctx.currentTime;
 
-        // 1. Atrito metálico contínuo curto durante a descida
+        // 1. Atrito de madeira contínuo curto durante a descida
         if (this.noiseBuffer) {
           const src = this.ctx.createBufferSource();
           src.buffer = this.noiseBuffer;
           const filter = this.ctx.createBiquadFilter();
           filter.type = 'bandpass';
-          filter.frequency.setValueAtTime(780, now);
-          filter.frequency.linearRampToValueAtTime(1450, now + 0.55);
-          filter.Q.setValueAtTime(3.2, now);
+          filter.frequency.setValueAtTime(420, now);
+          filter.frequency.linearRampToValueAtTime(820, now + 0.55);
+          filter.Q.setValueAtTime(2.0, now);
 
           const gain = this.ctx.createGain();
           gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.09, now + 0.08);
+          gain.gain.linearRampToValueAtTime(0.065, now + 0.08);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
 
           src.connect(filter);
@@ -1153,14 +1213,14 @@
           src.stop(now + 0.68);
         }
 
-        // 2. Toques metálicos acelerando na calha
+        // 2. Toques de madeira acelerando na calha
         const delays = [0.02, 0.15, 0.27, 0.38, 0.48];
         delays.forEach((d, idx) => {
           const t = now + d;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = 'triangle';
-          const freq = 420 + idx * 65;
+          const freq = 270 + idx * 34;
           osc.frequency.setValueAtTime(freq, t);
           osc.frequency.exponentialRampToValueAtTime(freq * 0.52, t + 0.065);
           gain.gain.setValueAtTime(0.095, t);
@@ -1674,41 +1734,77 @@
 
     function createBallTexture(num) {
       const letter = getLetterForNumber(num);
-      const color = getColorForNumber(num);
-      const letterInk = getLetterInkForNumber(num);
       const canvas = document.createElement('canvas');
       canvas.width = 512;
       canvas.height = 256;
       const ctx = canvas.getContext('2d');
 
-      ctx.fillStyle = color;
+      // Grão determinístico por bola: cada bolinha tem sua madeira, estável entre sessões
+      let seed = (num * 2654435761) >>> 0;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+
+      ctx.fillStyle = '#d9b47e';
       ctx.fillRect(0, 0, 512, 256);
 
       const grad = ctx.createLinearGradient(0, 0, 0, 256);
-      grad.addColorStop(0, 'rgba(255,255,255,0.22)');
-      grad.addColorStop(0.5, 'rgba(255,255,255,0.0)');
-      grad.addColorStop(1, 'rgba(0,0,0,0.28)');
+      grad.addColorStop(0, 'rgba(255,244,214,0.20)');
+      grad.addColorStop(0.5, 'rgba(255,244,214,0.0)');
+      grad.addColorStop(1, 'rgba(110,66,26,0.20)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 512, 256);
 
-      [128, 384].forEach(cx => {
+      // Veios longitudinais (polo a polo), com ondulação leve
+      for (let i = 0; i < 110; i++) {
+        const x0 = rand() * 512;
+        const dark = rand() < 0.18;
+        ctx.strokeStyle = dark
+          ? `rgba(110,66,26,${0.16 + rand() * 0.14})`
+          : `rgba(140,92,40,${0.05 + rand() * 0.10})`;
+        ctx.lineWidth = dark ? 1.6 + rand() * 1.8 : 0.8 + rand() * 1.4;
+        const phase = rand() * Math.PI * 2;
+        const amp = 2 + rand() * 5;
         ctx.beginPath();
-        ctx.arc(cx, 128, 72, 0, Math.PI * 2);
-        ctx.fillStyle = '#f8fafc';
-        ctx.fill();
-        ctx.lineWidth = 6;
-        ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+        for (let y = 0; y <= 256; y += 16) {
+          const x = x0 + Math.sin(y / 48 + phase) * amp;
+          if (y === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
         ctx.stroke();
+      }
 
+      // Nó ocasional, sempre longe das áreas impressas
+      const knotX = 40 + rand() * 432;
+      const knotY = 30 + rand() * 196;
+      const clearOfPrint = Math.hypot(knotX - 128, knotY - 128) > 110 && Math.hypot(knotX - 384, knotY - 128) > 110;
+      if (num % 7 === 3 && clearOfPrint) {
+        ctx.strokeStyle = 'rgba(110,66,26,0.35)';
+        ctx.lineWidth = 1.4;
+        for (let r = 3; r <= 14; r += 3) {
+          ctx.beginPath();
+          ctx.arc(knotX, knotY, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(90,52,20,0.55)';
+        ctx.beginPath();
+        ctx.arc(knotX, knotY, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Impressão queimada direto na madeira, sem círculo branco
+      [128, 384].forEach(cx => {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = letterInk;
-        ctx.font = '900 38px Inter, Arial, sans-serif';
-        ctx.fillText(letter, cx, 98);
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '900 66px Inter, Arial, sans-serif';
-        ctx.fillText(String(num), cx, 144);
+        ctx.fillStyle = WOOD_INK;
+        ctx.shadowColor = 'rgba(59,35,16,0.35)';
+        ctx.shadowBlur = 1;
+        ctx.font = '900 40px Inter, Arial, sans-serif';
+        ctx.fillText(letter, cx, 96);
+        ctx.font = '900 70px Inter, Arial, sans-serif';
+        ctx.fillText(String(num), cx, 146);
+        ctx.shadowBlur = 0;
       });
 
       const tex = new THREE.CanvasTexture(canvas);
@@ -1750,10 +1846,10 @@
         const tex = createBallTexture(num);
         const mat = new THREE.MeshPhysicalMaterial({
           map: tex,
-          roughness: 0.16,
-          metalness: 0.05,
-          clearcoat: 1.0,
-          clearcoatRoughness: 0.08,
+          roughness: 0.62,
+          metalness: 0.0,
+          clearcoat: 0.18,
+          clearcoatRoughness: 0.5,
         });
         const mesh = new THREE.Mesh(sharedBallGeo, mat);
         mesh.castShadow = true;
@@ -2397,9 +2493,8 @@
 
       LETTERS.forEach(letter => {
         const hdr = document.createElement('div');
-        hdr.className = 'flex items-center justify-center font-black text-xs xl:text-sm py-0.5 rounded-md text-white shadow-sm';
-        hdr.style.background = LETTER_CONFIG[letter].color;
-        hdr.style.color = LETTER_CONFIG[letter].ink;
+        hdr.className = 'wood-header-bg flex items-center justify-center font-black text-xs xl:text-sm py-0.5 rounded-md shadow-sm';
+        hdr.style.color = '#201206';
         hdr.textContent = letter;
         targetEl.appendChild(hdr);
       });
@@ -2411,11 +2506,10 @@
           const cell = document.createElement('div');
           cell.textContent = num;
           cell.className = isDrawn
-            ? 'flex items-center justify-center font-extrabold text-[11px] xl:text-xs py-0.5 rounded-md text-white shadow-md transition-all scale-[1.03]'
+            ? 'wood-cell-bg flex items-center justify-center font-extrabold text-[11px] xl:text-xs py-0.5 rounded-md shadow-md transition-all scale-[1.03]'
             : 'flex items-center justify-center font-semibold text-[11px] xl:text-xs py-0.5 rounded-md bg-slate-800/75 text-slate-400 border border-white/5 transition-all';
           if (isDrawn) {
-            cell.style.background = getColorForNumber(num);
-            cell.style.color = getInkForNumber(num);
+            cell.style.color = WOOD_INK;
           }
           targetEl.appendChild(cell);
         }
@@ -2432,30 +2526,31 @@
       ui.btnUndo.disabled = state.drawn.length === 0 || state.isAnimating;
 
       if (state.drawn.length === 0) {
+        ui.hudLastBall.classList.remove('bingo-ball-wood');
         ui.hudLastBall.style.background = '#334155';
         ui.hudLastLetter.textContent = '-';
         ui.hudLastLetter.style.color = '#64748b';
         ui.hudLastNumber.textContent = '--';
+        ui.hudLastNumber.style.color = '';
         ui.hudLastFive.innerHTML = '<span class="text-xs text-slate-400 italic">Aguardando sorteio...</span>';
       } else {
         const last = state.drawn[state.drawn.length - 1];
         const letter = getLetterForNumber(last);
-        const color = getColorForNumber(last);
 
-        ui.hudLastBall.style.background = color;
+        ui.hudLastBall.classList.add('bingo-ball-wood');
+        ui.hudLastBall.style.background = '';
         ui.hudLastLetter.textContent = letter;
-        ui.hudLastLetter.style.color = getLetterInkForNumber(last);
+        ui.hudLastLetter.style.color = WOOD_INK;
         ui.hudLastNumber.textContent = last;
+        ui.hudLastNumber.style.color = WOOD_INK;
 
         const lastFive = state.drawn.slice(-6, -1).reverse();
         if (lastFive.length === 0) {
           ui.hudLastFive.innerHTML = '<span class="text-xs text-slate-400 italic">Primeira bola sorteada!</span>';
         } else {
           ui.hudLastFive.innerHTML = lastFive.map(n => {
-            const c = getColorForNumber(n);
-            const ink = getInkForNumber(n);
             return `
-              <div class="w-9 h-9 xl:w-10 xl:h-10 rounded-full flex items-center justify-center font-black text-xs xl:text-sm shadow-md border border-white/25 shrink-0" style="background: ${c};color: ${ink}">
+              <div class="bingo-ball-wood w-9 h-9 xl:w-10 xl:h-10 rounded-full flex items-center justify-center font-black text-xs xl:text-sm shadow-md border border-white/25 shrink-0" style="color: ${WOOD_INK}">
                 ${n}
               </div>
             `;
@@ -2476,16 +2571,61 @@
     }
 
     const REVEAL_AUTO_CLOSE_MS = 6000;
+    const REVEAL_LETTER_CLS = 'font-black leading-none text-4xl sm:text-5xl';
+    const REVEAL_LETTER_SOLO_CLS = 'font-black leading-none text-8xl sm:text-[7.5rem]';
+    const REVEAL_NUMBER_CLS = 'font-black leading-none text-slate-900 text-7xl sm:text-8xl';
     let revealReturnFocus = null;
     let revealProgrammaticFocus = false;
+    // Fase e modo da revelação em andamento: trocar a configuração no meio
+    // do overlay não altera a bola atual, só vale da próxima em diante.
+    let revealStage = null; // 'letter' | 'number'
+    let revealCurrentNumber = null;
+    let suppressSpaceClickUntil = 0;
+
+    function applyRevealStage() {
+      const letterOnly = revealStage === 'letter';
+      ui.revealOverlay.classList.toggle('reveal-backdrop-letter', letterOnly);
+      ui.revealLetter.className = letterOnly ? REVEAL_LETTER_SOLO_CLS : REVEAL_LETTER_CLS;
+      ui.revealNumber.className = letterOnly ? `${REVEAL_NUMBER_CLS} hidden` : REVEAL_NUMBER_CLS;
+      if (letterOnly) ui.revealNumber.setAttribute('aria-hidden', 'true');
+      else ui.revealNumber.removeAttribute('aria-hidden');
+      if (ui.btnCloseReveal) ui.btnCloseReveal.textContent = letterOnly ? 'Revelar número' : 'Continuar';
+    }
+
+    function startRevealAutoClose() {
+      clearTimeout(state.revealTimeout);
+      state.revealTimeout = setTimeout(closeRevealOverlay, REVEAL_AUTO_CLOSE_MS);
+    }
+
+    function advanceRevealOverlay() {
+      if (ui.revealOverlay.classList.contains('hidden')) return;
+      if (revealStage !== 'letter') {
+        closeRevealOverlay();
+        return;
+      }
+      revealStage = 'number';
+      applyRevealStage();
+      ui.revealNumber.classList.remove('animate-number-pop');
+      void ui.revealNumber.offsetWidth;
+      ui.revealNumber.classList.add('animate-number-pop');
+      audio.playRevealChime();
+      burstConfetti(70, new THREE.Vector3(0, 1.0, 3.6));
+      startRevealAutoClose();
+      sendToProjector({ type: 'reveal', open: true, number: revealCurrentNumber, stage: 'number' });
+    }
 
     function openRevealOverlay(num) {
       const letter = getLetterForNumber(num);
-      const color = getColorForNumber(num);
-      ui.revealBall.style.background = color;
-      ui.revealLetter.style.color = getLetterInkForNumber(num);
+      revealStage = state.presentationMode === 'letra-numero' ? 'letter' : 'number';
+      revealCurrentNumber = num;
+      suppressSpaceClickUntil = 0;
+      ui.revealBall.classList.add('bingo-ball-wood');
+      ui.revealBall.style.background = '';
+      ui.revealLetter.style.color = WOOD_INK;
       ui.revealLetter.textContent = letter;
       ui.revealNumber.textContent = num;
+      ui.revealNumber.style.color = WOOD_INK;
+      applyRevealStage();
 
       const active = document.activeElement;
       if (!ui.revealOverlay.contains(active)) {
@@ -2499,9 +2639,13 @@
       void ui.revealCard.offsetWidth;
       ui.revealCard.classList.add('animate-ball-pop');
 
-      clearTimeout(state.revealTimeout);
-      state.revealTimeout = setTimeout(closeRevealOverlay, REVEAL_AUTO_CLOSE_MS);
-      sendToProjector({ type: 'reveal', open: true, number: num });
+      if (revealStage === 'number') {
+        startRevealAutoClose();
+      } else {
+        clearTimeout(state.revealTimeout);
+        state.revealTimeout = null;
+      }
+      sendToProjector({ type: 'reveal', open: true, number: num, stage: revealStage });
 
       const confirmModal = document.getElementById('confirm-modal');
       const otherDialogOpen = !ui.cardsModal.classList.contains('hidden') ||
@@ -2523,10 +2667,13 @@
 
     function closeRevealOverlay() {
       const wasOpen = !ui.revealOverlay.classList.contains('hidden');
+      revealStage = null;
+      revealCurrentNumber = null;
       clearTimeout(state.revealTimeout);
       state.revealTimeout = null;
       ui.revealOverlay.classList.add('hidden');
       ui.revealOverlay.classList.remove('flex');
+      ui.revealOverlay.classList.remove('reveal-backdrop-letter');
       if (wasOpen) {
         sendToProjector({ type: 'reveal', open: false });
         const target = revealReturnFocus;
@@ -2641,9 +2788,11 @@
       ui.statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
       syncMobileStatus('Pronto', 'text-emerald-300');
       updateHUD();
-      audio.playRevealChime();
-      burstConfetti(70, new THREE.Vector3(0, 1.0, 3.6));
       openRevealOverlay(num);
+      if (revealStage === 'number') {
+        audio.playRevealChime();
+        burstConfetti(70, new THREE.Vector3(0, 1.0, 3.6));
+      }
       broadcastProjectorState();
     }
 
@@ -2989,9 +3138,17 @@
         resetGameConfirmed
       );
     });
-    ui.btnCloseReveal.addEventListener('click', closeRevealOverlay);
+    ui.btnCloseReveal.addEventListener('click', (e) => {
+      // Espaço já avançou a etapa no handler global de teclado; o clique
+      // nativo do botão focado (detail 0) não pode avançar de novo.
+      if (e.detail === 0 && Date.now() <= suppressSpaceClickUntil) {
+        suppressSpaceClickUntil = 0;
+        return;
+      }
+      advanceRevealOverlay();
+    });
     ui.revealOverlay.addEventListener('click', (e) => {
-      if (e.target === ui.revealOverlay) closeRevealOverlay();
+      if (e.target === ui.revealOverlay) advanceRevealOverlay();
     });
     ui.revealOverlay.addEventListener('pointerenter', pauseRevealAutoClose);
     ui.revealOverlay.addEventListener('pointerdown', pauseRevealAutoClose);
@@ -3030,6 +3187,7 @@
     const labelSpinSpeed = document.getElementById('label-spin-speed');
     const spinDirButtons = Array.from(document.querySelectorAll('button[data-spin-dir]'));
     const ballWeightButtons = Array.from(document.querySelectorAll('button[data-ball-weight]'));
+    const presentationButtons = Array.from(document.querySelectorAll('button[data-presentation-mode]'));
     const SEG_ACTIVE_CLS = 'flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100';
     const SEG_IDLE_CLS = 'flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70';
 
@@ -3043,6 +3201,11 @@
       });
       ballWeightButtons.forEach(btn => {
         const active = btn.getAttribute('data-ball-weight') === state.ballWeight;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.className = active ? SEG_ACTIVE_CLS : SEG_IDLE_CLS;
+      });
+      presentationButtons.forEach(btn => {
+        const active = btn.getAttribute('data-presentation-mode') === state.presentationMode;
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         btn.className = active ? SEG_ACTIVE_CLS : SEG_IDLE_CLS;
       });
@@ -3061,6 +3224,7 @@
         spinSpeed: state.spinSpeed,
         spinDir: state.spinDir,
         ballWeight: state.ballWeight,
+        presentationMode: state.presentationMode,
       });
     }
 
@@ -3089,6 +3253,16 @@
         const w = btn.getAttribute('data-ball-weight');
         if (!VALID_BALL_WEIGHTS.includes(w)) return;
         state.ballWeight = w;
+        syncGlobeControlsUI();
+        saveCards();
+        broadcastGlobeSettings();
+      });
+    });
+    presentationButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-presentation-mode');
+        if (!VALID_PRESENTATION_MODES.includes(mode)) return;
+        state.presentationMode = mode;
         syncGlobeControlsUI();
         saveCards();
         broadcastGlobeSettings();
@@ -3293,7 +3467,8 @@
       if (e.code === 'Space') {
         if (revealOpen) {
           e.preventDefault();
-          closeRevealOverlay();
+          suppressSpaceClickUntil = Date.now() + 500;
+          advanceRevealOverlay();
           return;
         }
         if (confirmOpen || cardsOpen) return;
@@ -3335,6 +3510,8 @@
         drawn: state.drawn.slice(),
         winMode: state.winMode,
         revealNumber: getOpenRevealNumber(),
+        revealStage: ui.revealOverlay.classList.contains('hidden') ? null : revealStage,
+        presentationMode: state.presentationMode,
         isAnimating: state.isAnimating,
         hatchOpen,
         activeChuteNumber: activeChuteBall ? activeChuteBall.number : null,

@@ -88,6 +88,34 @@
       z-index: 1;
     }
 
+    /* Madeira natural das bolas: badges DOM, células da grade e cabeçalhos */
+    .bingo-ball-wood {
+      background:
+        radial-gradient(circle at 32% 28%, rgba(255,255,255,0.38), rgba(255,255,255,0) 42%),
+        repeating-linear-gradient(94deg, rgba(122,78,34,0.16) 0 2px, rgba(122,78,34,0) 2px 7px),
+        linear-gradient(165deg, #dcb57e 0%, #cfa26d 55%, #bf9257 100%);
+    }
+    .bingo-ball-wood::after {
+      background: radial-gradient(circle at 50% 42%, rgba(255,244,214,0.45), rgba(255,244,214,0) 72%);
+    }
+    .wood-cell-bg {
+      background:
+        repeating-linear-gradient(94deg, rgba(122,78,34,0.14) 0 2px, rgba(122,78,34,0) 2px 6px),
+        linear-gradient(165deg, #dcb57e 0%, #caa26a 60%, #bf9257 100%);
+    }
+    .wood-header-bg {
+      background:
+        repeating-linear-gradient(94deg, rgba(255,244,214,0.20) 0 2px, rgba(255,244,214,0) 2px 6px),
+        linear-gradient(165deg, #a97c46 0%, #9c6f3d 60%, #8a5f31 100%);
+    }
+
+    /* Fase só-letra: fundo opaco para nada atrás do overlay legível (badge, grade, bandeja) */
+    .reveal-backdrop-letter {
+      background: #020617;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
     @keyframes ballPopIn {
       0% { transform: scale(0.2) rotate(-18deg); opacity: 0; }
       55% { transform: scale(1.08) rotate(4deg); opacity: 1; }
@@ -96,6 +124,15 @@
     }
     .animate-ball-pop {
       animation: ballPopIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes numberPopIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      60% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-number-pop {
+      animation: numberPopIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     /* Janela do projetor: cursor e controles somem quando o mouse fica parado */
@@ -162,7 +199,8 @@
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
       }
-      .animate-ball-pop {
+      .animate-ball-pop,
+      .animate-number-pop {
         animation: none !important;
       }
     }

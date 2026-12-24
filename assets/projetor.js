@@ -4,14 +4,8 @@ import { createSyncBus } from './sync.js';
 // =========================================================================
 // 1. CONFIGURAÇÃO DO BINGO (75 BOLAS)
 // =========================================================================
-const LETTER_CONFIG = {
-  B: { min: 1,  max: 15, color: '#2563eb', ink: '#ffffff', letterInk: '#2563eb', name: 'Azul' },
-  I: { min: 16, max: 30, color: '#dc2626', ink: '#ffffff', letterInk: '#dc2626', name: 'Vermelho' },
-  N: { min: 31, max: 45, color: '#f97316', ink: '#0f172a', letterInk: '#c2410c', name: 'Laranja' },
-  G: { min: 46, max: 60, color: '#15803d', ink: '#ffffff', letterInk: '#15803d', name: 'Verde' },
-  O: { min: 61, max: 75, color: '#eab308', ink: '#0f172a', letterInk: '#a16207', name: 'Dourado' },
-};
 const LETTERS = ['B', 'I', 'N', 'G', 'O'];
+const WOOD_INK = '#3b2310'; // impressão queimada sobre a madeira natural
 
 function getLetterForNumber(n) {
   if (n <= 15) return 'B';
@@ -19,18 +13,6 @@ function getLetterForNumber(n) {
   if (n <= 45) return 'N';
   if (n <= 60) return 'G';
   return 'O';
-}
-
-function getColorForNumber(n) {
-  return LETTER_CONFIG[getLetterForNumber(n)].color;
-}
-
-function getInkForNumber(n) {
-  return LETTER_CONFIG[getLetterForNumber(n)].ink;
-}
-
-function getLetterInkForNumber(n) {
-  return LETTER_CONFIG[getLetterForNumber(n)].letterInk;
 }
 
 // =========================================================================
@@ -60,7 +42,12 @@ const gameState = {
   drawn: [],
   drawnSet: new Set(),
   revealNumber: null,
+  revealStage: null,
 };
+
+const REVEAL_LETTER_CLS = 'font-black leading-none text-4xl sm:text-5xl xl:text-6xl';
+const REVEAL_LETTER_SOLO_CLS = 'font-black leading-none text-8xl sm:text-9xl xl:text-[11rem]';
+const REVEAL_NUMBER_CLS = 'font-black leading-none text-slate-900 text-8xl sm:text-9xl xl:text-[10rem]';
 
 function renderBoard() {
   const target = ui.boardGrid;
@@ -69,9 +56,8 @@ function renderBoard() {
 
   LETTERS.forEach(letter => {
     const header = document.createElement('div');
-    header.className = 'flex items-center justify-center font-black tabular-nums rounded-lg shadow-sm';
-    header.style.background = LETTER_CONFIG[letter].color;
-    header.style.color = LETTER_CONFIG[letter].ink;
+    header.className = 'wood-header-bg flex items-center justify-center font-black tabular-nums rounded-lg shadow-sm';
+    header.style.color = '#201206';
     header.style.fontSize = 'clamp(14px, 1.25vw, 20px)';
     header.style.lineHeight = '1';
     header.textContent = letter;
@@ -85,13 +71,12 @@ function renderBoard() {
       const cell = document.createElement('div');
       cell.textContent = num;
       cell.className = isDrawn
-        ? 'flex items-center justify-center font-extrabold tabular-nums rounded-md shadow-md transition-all scale-[1.03]'
+        ? 'wood-cell-bg flex items-center justify-center font-extrabold tabular-nums rounded-md shadow-md transition-all scale-[1.03]'
         : 'flex items-center justify-center font-bold tabular-nums rounded-md bg-slate-800/75 text-slate-400 border border-white/5 transition-all';
       cell.style.fontSize = 'clamp(16px, 1.55vw, 25px)';
       cell.style.lineHeight = '1';
       if (isDrawn) {
-        cell.style.background = getColorForNumber(num);
-        cell.style.color = getInkForNumber(num);
+        cell.style.color = WOOD_INK;
       }
       target.appendChild(cell);
     }
@@ -102,57 +87,88 @@ function updateHUD() {
   if (ui.hudCounter) ui.hudCounter.textContent = `${gameState.drawn.length} / 75`;
 
   if (gameState.drawn.length === 0) {
-    if (ui.hudLastBall) ui.hudLastBall.style.background = '#334155';
+    if (ui.hudLastBall) {
+      ui.hudLastBall.classList.remove('bingo-ball-wood');
+      ui.hudLastBall.style.background = '#334155';
+    }
     if (ui.hudLastLetter) {
       ui.hudLastLetter.textContent = '-';
       ui.hudLastLetter.style.color = '#64748b';
     }
-    if (ui.hudLastNumber) ui.hudLastNumber.textContent = '--';
+    if (ui.hudLastNumber) {
+      ui.hudLastNumber.textContent = '--';
+      ui.hudLastNumber.style.color = '';
+    }
   } else {
     const last = gameState.drawn[gameState.drawn.length - 1];
     const letter = getLetterForNumber(last);
-    const color = getColorForNumber(last);
-    if (ui.hudLastBall) ui.hudLastBall.style.background = color;
+    if (ui.hudLastBall) {
+      ui.hudLastBall.classList.add('bingo-ball-wood');
+      ui.hudLastBall.style.background = '';
+    }
     if (ui.hudLastLetter) {
       ui.hudLastLetter.textContent = letter;
-      ui.hudLastLetter.style.color = getLetterInkForNumber(last);
+      ui.hudLastLetter.style.color = WOOD_INK;
     }
-    if (ui.hudLastNumber) ui.hudLastNumber.textContent = last;
+    if (ui.hudLastNumber) {
+      ui.hudLastNumber.textContent = last;
+      ui.hudLastNumber.style.color = WOOD_INK;
+    }
   }
 
   renderBoard();
 }
 
-function showReveal(num) {
+function showReveal(num, stage) {
   if (!Number.isInteger(num) || num < 1 || num > 75) return;
-  if (gameState.revealNumber === num && !ui.revealOverlay.classList.contains('hidden')) return;
+  const nextStage = stage === 'letter' ? 'letter' : 'number';
+  const wasHidden = ui.revealOverlay.classList.contains('hidden');
+  if (gameState.revealNumber === num && gameState.revealStage === nextStage && !wasHidden) return;
 
   gameState.revealNumber = num;
+  gameState.revealStage = nextStage;
   const letter = getLetterForNumber(num);
-  const color = getColorForNumber(num);
+  const letterOnly = nextStage === 'letter';
 
-  if (ui.revealBall) ui.revealBall.style.background = color;
-  if (ui.revealLetter) {
-    ui.revealLetter.style.color = getLetterInkForNumber(num);
-    ui.revealLetter.textContent = letter;
+  if (ui.revealBall) {
+    ui.revealBall.classList.add('bingo-ball-wood');
+    ui.revealBall.style.background = '';
   }
-  if (ui.revealNumber) ui.revealNumber.textContent = num;
+  if (ui.revealLetter) {
+    ui.revealLetter.style.color = WOOD_INK;
+    ui.revealLetter.textContent = letter;
+    ui.revealLetter.className = letterOnly ? REVEAL_LETTER_SOLO_CLS : REVEAL_LETTER_CLS;
+  }
+  if (ui.revealNumber) {
+    ui.revealNumber.textContent = num;
+    ui.revealNumber.style.color = WOOD_INK;
+    ui.revealNumber.className = letterOnly ? `${REVEAL_NUMBER_CLS} hidden` : REVEAL_NUMBER_CLS;
+    if (letterOnly) ui.revealNumber.setAttribute('aria-hidden', 'true');
+    else ui.revealNumber.removeAttribute('aria-hidden');
+  }
 
   ui.revealOverlay.classList.remove('hidden');
   ui.revealOverlay.classList.add('flex');
+  ui.revealOverlay.classList.toggle('reveal-backdrop-letter', letterOnly);
 
-  if (ui.revealBall) {
+  if (wasHidden && ui.revealBall) {
     ui.revealBall.classList.remove('animate-ball-pop');
     void ui.revealBall.offsetWidth;
     ui.revealBall.classList.add('animate-ball-pop');
+  } else if (!letterOnly && ui.revealNumber) {
+    ui.revealNumber.classList.remove('animate-number-pop');
+    void ui.revealNumber.offsetWidth;
+    ui.revealNumber.classList.add('animate-number-pop');
   }
 }
 
 function hideReveal() {
   gameState.revealNumber = null;
+  gameState.revealStage = null;
   if (!ui.revealOverlay || ui.revealOverlay.classList.contains('hidden')) return;
   ui.revealOverlay.classList.add('hidden');
   ui.revealOverlay.classList.remove('flex');
+  ui.revealOverlay.classList.remove('reveal-backdrop-letter');
   if (ui.revealBall) ui.revealBall.classList.remove('animate-ball-pop');
 }
 
@@ -342,41 +358,77 @@ function showWebGLFallback() {
 
 function createBallTexture(num) {
   const letter = getLetterForNumber(num);
-  const color = getColorForNumber(num);
-  const letterInk = getLetterInkForNumber(num);
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
 
-  ctx.fillStyle = color;
+  // Grão determinístico por bola: cada bolinha tem sua madeira, estável entre sessões
+  let seed = (num * 2654435761) >>> 0;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  ctx.fillStyle = '#d9b47e';
   ctx.fillRect(0, 0, 512, 256);
 
   const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, 'rgba(255,255,255,0.22)');
-  grad.addColorStop(0.5, 'rgba(255,255,255,0.0)');
-  grad.addColorStop(1, 'rgba(0,0,0,0.28)');
+  grad.addColorStop(0, 'rgba(255,244,214,0.20)');
+  grad.addColorStop(0.5, 'rgba(255,244,214,0.0)');
+  grad.addColorStop(1, 'rgba(110,66,26,0.20)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 256);
 
-  [128, 384].forEach(cx => {
+  // Veios longitudinais (polo a polo), com ondulação leve
+  for (let i = 0; i < 110; i++) {
+    const x0 = rand() * 512;
+    const dark = rand() < 0.18;
+    ctx.strokeStyle = dark
+      ? `rgba(110,66,26,${0.16 + rand() * 0.14})`
+      : `rgba(140,92,40,${0.05 + rand() * 0.10})`;
+    ctx.lineWidth = dark ? 1.6 + rand() * 1.8 : 0.8 + rand() * 1.4;
+    const phase = rand() * Math.PI * 2;
+    const amp = 2 + rand() * 5;
     ctx.beginPath();
-    ctx.arc(cx, 128, 72, 0, Math.PI * 2);
-    ctx.fillStyle = '#f8fafc';
-    ctx.fill();
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+    for (let y = 0; y <= 256; y += 16) {
+      const x = x0 + Math.sin(y / 48 + phase) * amp;
+      if (y === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
     ctx.stroke();
+  }
 
+  // Nó ocasional, sempre longe das áreas impressas
+  const knotX = 40 + rand() * 432;
+  const knotY = 30 + rand() * 196;
+  const clearOfPrint = Math.hypot(knotX - 128, knotY - 128) > 110 && Math.hypot(knotX - 384, knotY - 128) > 110;
+  if (num % 7 === 3 && clearOfPrint) {
+    ctx.strokeStyle = 'rgba(110,66,26,0.35)';
+    ctx.lineWidth = 1.4;
+    for (let r = 3; r <= 14; r += 3) {
+      ctx.beginPath();
+      ctx.arc(knotX, knotY, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(90,52,20,0.55)';
+    ctx.beginPath();
+    ctx.arc(knotX, knotY, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Impressão queimada direto na madeira, sem círculo branco
+  [128, 384].forEach(cx => {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = letterInk;
-    ctx.font = '900 38px Inter, Arial, sans-serif';
-    ctx.fillText(letter, cx, 98);
-
-    ctx.fillStyle = '#0f172a';
-    ctx.font = '900 66px Inter, Arial, sans-serif';
-    ctx.fillText(String(num), cx, 144);
+    ctx.fillStyle = WOOD_INK;
+    ctx.shadowColor = 'rgba(59,35,16,0.35)';
+    ctx.shadowBlur = 1;
+    ctx.font = '900 40px Inter, Arial, sans-serif';
+    ctx.fillText(letter, cx, 96);
+    ctx.font = '900 70px Inter, Arial, sans-serif';
+    ctx.fillText(String(num), cx, 146);
+    ctx.shadowBlur = 0;
   });
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -703,10 +755,10 @@ function initScene() {
     const tex = createBallTexture(num);
     const mat = new THREE.MeshPhysicalMaterial({
       map: tex,
-      roughness: 0.16,
-      metalness: 0.05,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
+      roughness: 0.62,
+      metalness: 0.0,
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.5,
     });
     const mesh = new THREE.Mesh(sharedBallGeo, mat);
     mesh.castShadow = true;
@@ -914,7 +966,7 @@ function applyProjectorState(state) {
   }
 
   const revealNum = Number.isInteger(state.revealNumber) ? state.revealNumber : null;
-  if (revealNum != null) showReveal(revealNum);
+  if (revealNum != null) showReveal(revealNum, state.revealStage);
   else hideReveal();
 
   updateHUD();
@@ -1392,7 +1444,7 @@ syncBus.onMessage((message) => {
       break;
 
     case 'reveal':
-      if (message.open && Number.isInteger(message.number)) showReveal(message.number);
+      if (message.open && Number.isInteger(message.number)) showReveal(message.number, message.stage);
       else hideReveal();
       break;
 
