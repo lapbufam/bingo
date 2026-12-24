@@ -341,9 +341,15 @@
       }
     }
 
-    /* Estilos específicos de impressão A4 para Cartelas */
+    /* Complemento visível só no papel ("já vale") */
+    .livre-ja-vale { display: none; }
+
+    /* Estilos específicos de impressão A4 para Cartelas: padrão único preto e branco,
+       2 cartelas por página em retrato, dimensionado para a leitura mais exigente */
+    @page { size: A4 portrait; margin: 6mm; }
     @media print {
-      body {
+      html, body {
+        height: auto !important;
         overflow: visible !important;
         background: #ffffff !important;
         color: #000000 !important;
@@ -370,32 +376,99 @@
       #cards-grid {
         display: grid !important;
         grid-template-columns: repeat(2, 1fr) !important;
-        gap: 14mm !important;
+        column-gap: 8mm !important;
+        row-gap: 7mm !important;
         overflow: visible !important;
-        padding: 6mm !important;
+        padding: 0 !important;
       }
       .bingo-card-print {
+        position: relative;
         break-inside: avoid;
         page-break-inside: avoid;
-        border: 2px solid #1e293b !important;
+        height: 137mm;
+        padding: 5mm 5mm 4mm !important;
+        border: 2.5pt solid #000000 !important;
+        border-radius: 4mm !important;
         background: #ffffff !important;
-        color: #0f172a !important;
+        color: #000000 !important;
         box-shadow: none !important;
       }
-      .bingo-card-print .card-cell {
-        border: 1px solid #94a3b8 !important;
+      .bingo-card-print, .bingo-card-print * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      /* Linhas tracejadas de corte: vertical entre as colunas e horizontal entre as fileiras */
+      .bingo-card-print:nth-child(odd):not(:last-child)::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: -4mm;
+        border-left: 1pt dashed #555555;
+      }
+      .bingo-card-print:nth-child(4n+1):not(:nth-last-child(-n+2))::after,
+      .bingo-card-print:nth-child(4n+2):not(:nth-last-child(-n+2))::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -3.5mm;
+        border-top: 1pt dashed #555555;
+      }
+      .bingo-card-print .card-print-title {
+        color: #000000 !important;
+        font-size: 14pt !important;
+      }
+      .bingo-card-print .card-grid-print {
+        display: grid !important;
+        grid-template-columns: repeat(5, 1fr) !important;
+        grid-template-rows: 13mm repeat(5, 1fr) !important;
+        gap: 1.2mm !important;
+        flex: 1 1 auto !important;
+      }
+      .bingo-card-print .card-header {
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        line-height: 1.05;
         background: #ffffff !important;
-        color: #0f172a !important;
+        color: #000000 !important;
+      }
+      .bingo-card-print .card-header-letter {
+        font-size: 16pt !important;
+        font-weight: 900;
+      }
+      .bingo-card-print .card-cell {
+        aspect-ratio: auto !important;
+        border: 1.25pt solid #555555 !important;
+        border-radius: 1.5mm !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace !important;
+        font-size: 26pt !important;
+        font-weight: 700;
       }
       .bingo-card-print .card-cell.marked-auto,
       .bingo-card-print .card-cell.marked-manual {
         background: #ffffff !important;
-        color: #0f172a !important;
+        color: #000000 !important;
         box-shadow: none !important;
       }
       .bingo-card-print .card-free {
-        background: #f1f5f9 !important;
-        color: #0f172a !important;
+        flex-direction: column !important;
+        background: #ededed !important;
+        color: #000000 !important;
+        border: 1.25pt solid #000000 !important;
+      }
+      .bingo-card-print .livre-main {
+        font-size: 12pt !important;
+        font-weight: 900;
+      }
+      .bingo-card-print .livre-ja-vale {
+        display: block !important;
+        font-size: 7pt !important;
+        font-weight: 700;
       }
     }
 
@@ -3190,8 +3263,8 @@
 
         LETTERS.forEach(l => {
           cellsHtml.push(`
-            <div class="py-1 text-center font-black text-xs rounded-md" style="background:${LETTER_CONFIG[l].color};color:${LETTER_CONFIG[l].ink}">
-              ${l}
+            <div class="card-header py-1 text-center font-black text-xs rounded-md" style="background:${LETTER_CONFIG[l].color};color:${LETTER_CONFIG[l].ink}">
+              <span class="card-header-letter">${l}</span>
             </div>
           `);
         });
@@ -3202,7 +3275,7 @@
             if (val === 'LIVRE') {
               cellsHtml.push(`
                 <div class="card-cell card-free aspect-square flex items-center justify-center rounded-md bg-amber-500/20 border border-amber-400/40 text-[10px] font-black text-amber-300">
-                  LIVRE
+                  <span class="livre-main">LIVRE</span><span class="livre-ja-vale">(já vale)</span>
                 </div>
               `);
             } else {
@@ -3224,13 +3297,13 @@
         return `
           <div class="bingo-card-print rounded-2xl p-4 bg-slate-950/75 border ${isWinner ? 'border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.35)]' : 'border-white/10'} flex flex-col gap-2.5">
             <div class="flex items-center justify-between">
-              <span class="font-black text-sm text-sky-300">Cartela ${safeId}</span>
+              <span class="card-print-title font-black text-sm text-sky-300">Cartela ${safeId}</span>
               ${isWinner
                 ? `<button type="button" data-celebrate="${safeId}" class="no-print px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-black animate-pulse cursor-pointer">BINGO! Comemorar</button>`
-                : `<span class="text-[10px] font-semibold text-slate-400">Amarelo = anotação (não conta p/ BINGO)</span>`
+                : `<span class="no-print text-[10px] font-semibold text-slate-400">Amarelo = anotação (não conta p/ BINGO)</span>`
               }
             </div>
-            <div class="grid grid-cols-5 gap-1">
+            <div class="card-grid-print grid grid-cols-5 gap-1">
               ${cellsHtml.join('')}
             </div>
           </div>
