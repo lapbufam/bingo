@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="escuro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Bingo 75 — Cartela</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Ctext x='16' y='23' font-family='system-ui,sans-serif' font-size='20' font-weight='900' fill='%23fff' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./assets/tailwind.css" />
+  <link rel="stylesheet" href="./assets/fonts/inter.css" />
+
+  <style>
+    :root {
+      --col-b: #2563eb;
+      --col-i: #dc2626;
+      --col-n: #f97316;
+      --col-g: #15803d;
+      --col-o: #eab308;
+
+      --bg-page: #070913;
+      --bg-surface: rgba(15, 23, 42, 0.88);
+      --bg-cell: rgba(30, 41, 59, 0.9);
+      --bg-cell-pressed: rgba(51, 65, 85, 0.95);
+      --border-subtle: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent-marked-bg: #10b981;
+      --accent-marked-border: #6ee7b7;
+      --accent-marked-text: #052e16;
+      --accent-free-bg: rgba(16, 185, 129, 0.20);
+      --accent-free-border: rgba(52, 211, 153, 0.55);
+      --accent-free-text: #6ee7b7;
+      --shadow-card: 0 20px 50px rgba(0, 0, 0, 0.45);
+      color-scheme: dark;
+    }
+
+    html[data-theme="claro"] {
+      --bg-page: #e8eef5;
+      --bg-surface: rgba(255, 255, 255, 0.94);
+      --bg-cell: #f1f5f9;
+      --bg-cell-pressed: #e2e8f0;
+      --border-subtle: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.20);
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent-marked-bg: #059669;
+      --accent-marked-border: #047857;
+      --accent-marked-text: #ffffff;
+      --accent-free-bg: rgba(5, 150, 105, 0.12);
+      --accent-free-border: rgba(5, 150, 105, 0.45);
+      --accent-free-text: #047857;
+      --shadow-card: 0 18px 40px rgba(15, 23, 42, 0.12);
+      color-scheme: light;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      min-height: 100dvh;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    :focus-visible {
+      outline: 2px solid #38bdf8;
+      outline-offset: 2px;
+    }
+    html[data-theme="claro"] :focus-visible {
+      outline-color: #1d4ed8;
+    }
+
+    .surface-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .text-theme-primary { color: var(--text-primary); }
+    .text-theme-secondary { color: var(--text-secondary); }
+    .text-theme-muted { color: var(--text-muted); }
+
+    .btn-ghost {
+      background: var(--bg-cell);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn-ghost:active {
+      transform: scale(0.97);
+      background: var(--bg-cell-pressed);
+    }
+
+    .btn-danger-confirm {
+      background: #dc2626 !important;
+      border-color: #f87171 !important;
+      color: #ffffff !important;
+    }
+
+    .seed-input {
+      background: var(--bg-cell);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+    }
+    .seed-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .col-header {
+      aspect-ratio: 1 / 0.72;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.625rem;
+      font-weight: 900;
+      font-size: clamp(1.1rem, 5vw, 1.5rem);
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      user-select: none;
+    }
+    .col-header-b { background: var(--col-b); }
+    .col-header-i { background: var(--col-i); }
+    .col-header-n { background: var(--col-n); color: #1c1917; text-shadow: none; }
+    .col-header-g { background: var(--col-g); }
+    .col-header-o { background: var(--col-o); color: #1c1917; text-shadow: none; }
+
+    .bingo-cell {
+      aspect-ratio: 1 / 1;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.75rem;
+      background: var(--bg-cell);
+      border: 1.5px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      font-size: clamp(1.25rem, 6.2vw, 1.75rem);
+      line-height: 1;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .bingo-cell:active {
+      transform: scale(0.93);
+      background: var(--bg-cell-pressed);
+    }
+    .bingo-cell[aria-pressed="true"] {
+      background: var(--accent-marked-bg);
+      border-color: var(--accent-marked-border);
+      color: var(--accent-marked-text);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+    .bingo-cell-free {
+      background: var(--accent-free-bg);
+      border: 1.5px dashed var(--accent-free-border);
+      color: var(--accent-free-text);
+      font-size: clamp(0.62rem, 2.6vw, 0.8rem);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      cursor: default;
+    }
+    .bingo-cell-free:active {
+      transform: none;
+      background: var(--accent-free-bg);
+    }
+  </style>
+</head>
+<body class="min-h-dvh flex flex-col">
+  <div class="w-full max-w-md mx-auto flex-1 flex flex-col px-4 py-4 gap-4">
+    <!-- Cabeçalho -->
+    <header class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white font-black text-base shadow-sm">B</span>
+        <div class="min-w-0">
+          <h1 class="text-base font-extrabold tracking-tight text-theme-primary leading-tight truncate">Bingo 75</h1>
+          <p class="text-[11px] font-medium text-theme-muted leading-tight">Cartela Digital</p>
+        </div>
+      </div>
+
+      <button
+        id="btn-theme"
+        type="button"
+        aria-label="Alternar tema escuro ou claro"
+        class="btn-ghost h-9 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
+      >
+        <svg id="theme-icon-sun" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg id="theme-icon-moon" class="hidden w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <span id="theme-label">Claro</span>
+      </button>
+    </header>
+
+    <!-- Tela de entrada quando não há ?seed= na URL -->
+    <main id="seed-view" class="flex-1 flex flex-col justify-center">
+      <section class="surface-card rounded-2xl p-6 flex flex-col gap-5">
+        <div class="flex flex-col gap-1.5">
+          <h2 class="text-xl font-black tracking-tight text-theme-primary">Abrir cartela</h2>
+          <p class="text-sm text-theme-secondary leading-relaxed">
+            Digite o código (seed) da sua cartela ou gere uma nova. O mesmo código sempre gera os mesmos números.
+          </p>
+        </div>
+
+        <form id="seed-form" class="flex flex-col gap-3" novalidate>
+          <div class="flex flex-col gap-1.5">
+            <label for="input-seed" class="text-xs font-bold uppercase tracking-wider text-theme-muted">
+              Seed da cartela
+            </label>
+            <input
+              id="input-seed"
+              name="seed"
+              type="text"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="64"
+              placeholder="Ex: A7K2M9 ou mesa-1"
+              class="seed-input w-full h-12 px-4 rounded-xl text-base font-bold tracking-wide outline-none"
+            />
+            <p id="seed-error" class="hidden text-xs font-semibold text-red-400" role="alert">
+              Informe um código para abrir a cartela.
+            </p>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full h-12 rounded-xl bg-blue-700 hover:bg-blue-600 active:scale-[0.98] text-white font-extrabold text-sm tracking-wide transition cursor-pointer shadow-lg shadow-black/30 flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+              <path d="M3 9h18M3 15h18M9 3v18M15 3v18"></path>
+            </svg>
+            <span>Abrir cartela</span>
+          </button>
+        </form>
+
+        <div class="flex items-center gap-3">
+          <span class="h-px flex-1" style="background: var(--border-subtle);"></span>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-theme-muted">ou</span>
+          <span class="h-px flex-1" style="background: var(--border-subtle);"></span>
+        </div>
+
+        <button
+          id="btn-random-seed"
+          type="button"
+          class="btn-ghost w-full h-12 rounded-xl text-sm font-bold cursor-pointer flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <circle cx="8.5" cy="8.5" r="1" fill="currentColor" stroke="none"></circle>
+            <circle cx="15.5" cy="8.5" r="1" fill="currentColor" stroke="none"></circle>
+            <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"></circle>
+            <circle cx="8.5" cy="15.5" r="1" fill="currentColor" stroke="none"></circle>
+            <circle cx="15.5" cy="15.5" r="1" fill="currentColor" stroke="none"></circle>
+          </svg>
+          <span>Gerar cartela aleatória</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- Tela da cartela quando ?seed= está presente -->
+    <main id="card-view" class="hidden flex-1 flex flex-col gap-3">
+      <!-- Info da cartela -->
+      <section class="surface-card rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold uppercase tracking-widest text-theme-muted">Seed</p>
+          <p id="seed-display" class="text-sm font-black tracking-wide text-theme-primary truncate"></p>
+        </div>
+        <div class="text-right shrink-0">
+          <p class="text-[11px] font-bold uppercase tracking-widest text-theme-muted">Marcadas</p>
+          <p id="marked-count" class="text-sm font-black text-emerald-500 tabular-nums">0 / 24</p>
+        </div>
+      </section>
+
+      <!-- Grade B-I-N-G-O 5x5 -->
+      <section class="surface-card rounded-2xl p-3 flex flex-col gap-2" aria-label="Cartela de Bingo 5 por 5">
+        <div class="grid grid-cols-5 gap-2" aria-hidden="true">
+          <div class="col-header col-header-b">B</div>
+          <div class="col-header col-header-i">I</div>
+          <div class="col-header col-header-n">N</div>
+          <div class="col-header col-header-g">G</div>
+          <div class="col-header col-header-o">O</div>
+        </div>
+
+        <div id="card-grid" class="grid grid-cols-5 gap-2"></div>
+      </section>
+
+      <p class="text-center text-xs font-medium text-theme-muted">
+        Toque nos números sorteados para marcar ou desmarcar.
+      </p>
+
+      <!-- Ações -->
+      <footer class="mt-auto pt-2 flex items-center gap-2.5">
+        <button
+          id="btn-clear-marks"
+          type="button"
+          class="btn-ghost flex-1 h-12 rounded-xl text-sm font-bold cursor-pointer flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6h18"></path>
+            <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"></path>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6M14 11v6"></path>
+          </svg>
+          <span id="clear-marks-label">Limpar marcações</span>
+        </button>
+        <button
+          id="btn-change-seed"
+          type="button"
+          class="btn-ghost h-12 px-4 rounded-xl text-sm font-bold shrink-0 cursor-pointer flex items-center justify-center gap-1.5"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 2l4 4-4 4"></path>
+            <path d="M3 11v-1a4 4 0 0 1 4-4h14"></path>
+            <path d="M7 22l-4-4 4-4"></path>
+            <path d="M21 13v1a4 4 0 0 1-4 4H3"></path>
+          </svg>
+          <span>Trocar seed</span>
+        </button>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="./assets/cartela.js"></script>
+</body>
+</html>
