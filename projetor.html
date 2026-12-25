@@ -164,6 +164,49 @@
     html[data-theme="claro"] [class~="text-sky-300/90"] { color: #1d4ed8; }
     html[data-theme="claro"] [class~="border-white/10"],
     html[data-theme="claro"] [class~="border-white/15"] { border-color: rgba(15,23,42,0.12); }
+    html[data-theme="claro"] {
+      color-scheme: light;
+    }
+    html[data-theme="claro"] ::selection {
+      background: rgba(37, 99, 235, 0.22);
+      color: #0f172a;
+    }
+    html[data-theme="claro"] :focus-visible {
+      outline-color: #1d4ed8;
+    }
+    html[data-theme="claro"] * {
+      scrollbar-color: rgba(71, 85, 105, 0.45) rgba(15, 23, 42, 0.06);
+    }
+    html[data-theme="claro"] ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.06); }
+    html[data-theme="claro"] ::-webkit-scrollbar-thumb { background: rgba(71, 85, 105, 0.40); }
+    /* Botão Tela cheia: hover claro legível */
+    html[data-theme="claro"] #btn-projector-fullscreen:hover {
+      background-color: #dbe3ee;
+      color: #0f172a;
+      border-color: rgba(37, 99, 235, 0.45);
+    }
+    /* Grade 1–75: contraste das células não sorteadas e destaque da última bola */
+    html[data-theme="claro"] #board-grid [class~="border-white/5"] {
+      background-color: #eef2f7;
+      border-color: rgba(15, 23, 42, 0.14);
+      color: #334155;
+    }
+    html[data-theme="claro"] #board-grid [aria-current="true"] {
+      --tw-ring-color: #1d4ed8;
+      box-shadow: 0 0 0 2.5px #1d4ed8, 0 4px 10px rgba(15, 23, 42, 0.18);
+    }
+    /* Overlays de celebração/desempate mantêm fundo escuro translúcido: preservar texto claro */
+    html[data-theme="claro"] #bingo-overlay .text-slate-100,
+    html[data-theme="claro"] #bingo-overlay .text-slate-200,
+    html[data-theme="claro"] #bingo-overlay .text-slate-300,
+    html[data-theme="claro"] #tiebreak-overlay .text-slate-100,
+    html[data-theme="claro"] #tiebreak-overlay .text-slate-200,
+    html[data-theme="claro"] #tiebreak-overlay .text-slate-300 {
+      color: #e2e8f0;
+    }
+    html[data-theme="claro"] #bingo-card-id {
+      color: #ffffff;
+    }
 
     @keyframes ballPopIn {
       0% { transform: scale(0.2) rotate(-18deg); opacity: 0; }

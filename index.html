@@ -333,6 +333,138 @@
       color: #be123c;
       border-color: rgba(190,18,60,0.35);
     }
+    html[data-theme="claro"] #btn-reset:hover:not(:disabled) {
+      background-color: #ffe4e6;
+      color: #9f1239;
+      border-color: rgba(159,18,57,0.55);
+    }
+    html[data-theme="claro"] #btn-cards:hover:not(:disabled),
+    html[data-theme="claro"] #btn-undo:hover:not(:disabled),
+    html[data-theme="claro"] #btn-confirm-cancel:hover {
+      background-color: #dbe3ee;
+      color: #0f172a;
+    }
+    html[data-theme="claro"] {
+      color-scheme: light;
+    }
+    html[data-theme="claro"] ::selection {
+      background: rgba(37, 99, 235, 0.22);
+      color: #0f172a;
+    }
+    html[data-theme="claro"] :focus-visible {
+      outline-color: #1d4ed8;
+    }
+    html[data-theme="claro"] * {
+      scrollbar-color: rgba(71, 85, 105, 0.45) rgba(15, 23, 42, 0.06);
+    }
+    html[data-theme="claro"] ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.06); }
+    html[data-theme="claro"] ::-webkit-scrollbar-thumb { background: rgba(71, 85, 105, 0.40); }
+    html[data-theme="claro"] ::-webkit-scrollbar-thumb:hover { background: rgba(37, 99, 235, 0.65); }
+    /* Dica de atalhos no rodapé do canvas */
+    html[data-theme="claro"] [class~="bg-slate-950/60"] {
+      background-color: rgba(255, 255, 255, 0.88);
+      border-color: rgba(15, 23, 42, 0.14);
+      color: #334155;
+    }
+    html[data-theme="claro"] kbd {
+      background-color: #e2e8f0;
+      color: #1d4ed8;
+      border-color: rgba(15, 23, 42, 0.16);
+    }
+    /* Botões de fechar em modais/drawer */
+    html[data-theme="claro"] [class~="bg-white/10"] {
+      background-color: #e2e8f0;
+      color: #1e293b;
+    }
+    html[data-theme="claro"] [class~="hover:bg-white/20"]:hover {
+      background-color: #cbd5e1;
+      color: #0f172a;
+    }
+    /* Grade 1–75: contraste das células não sorteadas e destaque da última bola */
+    html[data-theme="claro"] #board-grid [class~="border-white/5"],
+    html[data-theme="claro"] #board-grid-mobile [class~="border-white/5"] {
+      border-color: rgba(15, 23, 42, 0.14);
+      color: #475569;
+    }
+    html[data-theme="claro"] #board-grid [aria-current="true"],
+    html[data-theme="claro"] #board-grid-mobile [aria-current="true"] {
+      --tw-ring-color: #1d4ed8;
+      box-shadow: 0 0 0 2.5px #1d4ed8, 0 4px 10px rgba(15, 23, 42, 0.18);
+    }
+    /* Modais: confirmação e Pedra Maior */
+    html[data-theme="claro"] #confirm-modal > div,
+    html[data-theme="claro"] #tiebreak-overlay > div {
+      background-color: #ffffff;
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.14);
+    }
+    html[data-theme="claro"] #confirm-title,
+    html[data-theme="claro"] #tiebreak-count-value {
+      color: #0f172a;
+    }
+    html[data-theme="claro"] #tiebreak-title {
+      color: #5b21b6;
+    }
+    html[data-theme="claro"] #tiebreak-mode-badge {
+      background-color: #ede9fe;
+      border-color: rgba(109, 40, 217, 0.35);
+      color: #4c1d95;
+    }
+    html[data-theme="claro"] #tiebreak-winner {
+      background-color: #d1fae5;
+      border-color: rgba(5, 150, 105, 0.45);
+      color: #065f46;
+    }
+    html[data-theme="claro"] #btn-tiebreak-cancel-round {
+      background-color: #ffe4e6;
+      border-color: rgba(190, 18, 60, 0.35);
+      color: #9f1239;
+    }
+    /* Overlay de revelação */
+    html[data-theme="claro"] #btn-close-reveal {
+      background-color: #ffffff;
+      color: #1d4ed8;
+      border-color: rgba(37, 99, 235, 0.45);
+    }
+    html[data-theme="claro"] #btn-close-reveal:hover {
+      background-color: #eff6ff;
+    }
+    html[data-theme="claro"] #reveal-operator-hint {
+      background-color: #fef3c7;
+      border-color: #d97706;
+      color: #92400e;
+    }
+    /* Options nativos em select no modo claro */
+    html[data-theme="claro"] select option {
+      background-color: #ffffff;
+      color: #0f172a;
+    }
+    /* Preservar texto claro dentro de botões escuros/saturados */
+    html[data-theme="claro"] #btn-open-projector,
+    html[data-theme="claro"] #btn-tiebreak,
+    html[data-theme="claro"] #btn-generate-cards,
+    html[data-theme="claro"] #btn-print-cards {
+      color: #ffffff;
+    }
+    html[data-theme="claro"] #btn-tiebreak-draw,
+    html[data-theme="claro"] #btn-tiebreak-start {
+      color: #ffffff;
+    }
+    html[data-theme="claro"] #toast-container > div {
+      color: #ffffff;
+    }
+    /* Input de busca e botão limpar no modal de cartelas */
+    html[data-theme="claro"] #btn-clear-cards {
+      background-color: #ffe4e6;
+      border-color: rgba(190, 18, 60, 0.35);
+      color: #9f1239;
+    }
+    html[data-theme="claro"] #btn-clear-cards:hover {
+      background-color: #fecdd3;
+    }
+    html[data-theme="claro"] #input-search-card::placeholder {
+      color: #64748b;
+    }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
