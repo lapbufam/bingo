@@ -68,7 +68,7 @@ const gameState = {
 
 const REVEAL_LETTER_CLS = 'font-black leading-none text-4xl sm:text-5xl xl:text-6xl';
 const REVEAL_LETTER_SOLO_CLS = 'font-black leading-none text-8xl sm:text-9xl xl:text-[11rem]';
-const REVEAL_NUMBER_CLS = 'font-black leading-none text-slate-900 text-8xl sm:text-9xl xl:text-[10rem]';
+const REVEAL_NUMBER_CLS = 'font-black leading-none tracking-tight tabular-nums text-slate-900 text-8xl sm:text-9xl xl:text-[10rem]';
 
 function renderBoard() {
   const target = ui.boardGrid;
@@ -79,25 +79,31 @@ function renderBoard() {
     const header = document.createElement('div');
     header.className = 'wood-header-bg flex items-center justify-center font-black tabular-nums rounded-lg shadow-sm';
     header.style.color = '#201206';
-    header.style.fontSize = 'clamp(14px, 1.25vw, 20px)';
+    header.style.fontSize = 'clamp(13px, min(1.25vw, 2.2vh), 20px)';
     header.style.lineHeight = '1';
     header.textContent = letter;
     target.appendChild(header);
   });
 
+  const lastNum = gameState.drawn.length > 0 ? gameState.drawn[gameState.drawn.length - 1] : null;
   for (let row = 0; row < 15; row++) {
     for (let col = 0; col < 5; col++) {
       const num = col * 15 + row + 1;
       const isDrawn = gameState.drawnSet.has(num);
+      const isLast = num === lastNum;
       const cell = document.createElement('div');
       cell.textContent = num;
       cell.className = isDrawn
-        ? 'wood-cell-bg flex items-center justify-center font-extrabold tabular-nums rounded-md shadow-md transition-all scale-[1.03]'
+        ? `wood-cell-bg flex items-center justify-center font-extrabold tabular-nums rounded-md shadow-md transition-all ${isLast ? 'ring-2 ring-white shadow-lg scale-[1.06] z-10 relative' : 'scale-[1.02]'}`
         : 'flex items-center justify-center font-bold tabular-nums rounded-md bg-slate-800/75 text-slate-400 border border-white/5 transition-all';
-      cell.style.fontSize = 'clamp(16px, 1.55vw, 25px)';
+      cell.style.fontSize = 'clamp(13px, min(1.55vw, 2.5vh), 26px)';
       cell.style.lineHeight = '1';
       if (isDrawn) {
         cell.style.color = WOOD_INK;
+      }
+      if (isLast) {
+        cell.setAttribute('aria-current', 'true');
+        cell.title = 'Última bola sorteada';
       }
       target.appendChild(cell);
     }
@@ -105,6 +111,7 @@ function renderBoard() {
 }
 
 function updateHUD() {
+  const announcer = document.getElementById('ball-announcer');
   if (ui.hudCounter) ui.hudCounter.textContent = `${gameState.drawn.length} / 75`;
 
   if (gameState.drawn.length === 0) {
@@ -114,12 +121,13 @@ function updateHUD() {
     }
     if (ui.hudLastLetter) {
       ui.hudLastLetter.textContent = '-';
-      ui.hudLastLetter.style.color = '#64748b';
+      ui.hudLastLetter.style.color = '#475569';
     }
     if (ui.hudLastNumber) {
       ui.hudLastNumber.textContent = '--';
       ui.hudLastNumber.style.color = '';
     }
+    if (announcer) announcer.textContent = '';
   } else {
     const last = gameState.drawn[gameState.drawn.length - 1];
     const letter = getLetterForNumber(last);
@@ -135,6 +143,7 @@ function updateHUD() {
       ui.hudLastNumber.textContent = last;
       ui.hudLastNumber.style.color = WOOD_INK;
     }
+    if (announcer) announcer.textContent = `Bola sorteada: ${letter} ${last}`;
   }
 
   renderBoard();
@@ -1528,6 +1537,7 @@ syncBus.onMessage((message) => {
 
   switch (message.type) {
     case 'heartbeat':
+      syncBus.send({ type: 'projectorAck', ts: Date.now() });
       break;
 
     case 'state':
@@ -1683,6 +1693,7 @@ helloWatchdog = setInterval(() => {
 
 window.addEventListener('pagehide', () => {
   if (helloWatchdog) clearInterval(helloWatchdog);
+  syncBus.send({ type: 'projectorBye' });
   syncBus.close();
 }, { once: true });
 
