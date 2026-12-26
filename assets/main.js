@@ -746,11 +746,11 @@ function renderCardsModal(forceAll = false) {
 
     return `
       <div class="bingo-card-print rounded-2xl p-4 bg-slate-950/75 border ${isWinner ? 'border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.35)]' : 'border-white/10'} flex flex-col gap-2.5">
-        <div class="flex items-center justify-between">
-          <span class="card-print-title font-black text-sm text-sky-300">Cartela ${safeId}</span>
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="card-print-title font-black text-sm text-sky-300 shrink-0">Cartela ${safeId}</span>
           ${isWinner
-            ? `<button type="button" data-celebrate="${safeId}" class="no-print px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-black animate-pulse inline-flex items-center gap-1 cursor-pointer"><svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.2 4.5 5 .7-3.6 3.5.8 5-4.4-2.3-4.4 2.3.8-5-3.6-3.5 5-.7L12 3z"/></svg><span>BINGO! Comemorar</span></button>`
-            : `<span class="no-print text-[11px] font-semibold text-slate-400">Amarelo = anotação (não conta p/ BINGO)</span>`
+            ? `<button type="button" data-celebrate="${safeId}" class="no-print px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-black animate-pulse inline-flex items-center gap-1 cursor-pointer shrink-0"><svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.2 4.5 5 .7-3.6 3.5.8 5-4.4-2.3-4.4 2.3.8-5-3.6-3.5 5-.7L12 3z"/></svg><span>BINGO! Comemorar</span></button>`
+            : `<span class="no-print text-[11px] font-semibold text-slate-400 text-right leading-tight">Amarelo = anotação</span>`
           }
         </div>
         <div class="card-grid-print grid grid-cols-5 gap-1">${cellsHtml.join('')}</div>
@@ -896,8 +896,8 @@ const presentationButtons = Array.from(document.querySelectorAll('button[data-pr
 const tiebreakModeButtons = Array.from(document.querySelectorAll('button[data-tiebreak-mode]'));
 const soundModeButtons = Array.from(document.querySelectorAll('button[data-sound-mode]'));
 const themeButtons = Array.from(document.querySelectorAll('button[data-theme-mode]'));
-const SEG_ACTIVE_CLS = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1 bg-blue-600/30 border-blue-400/70 text-blue-100';
-const SEG_IDLE_CLS = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1 bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70';
+const SEG_ACTIVE_CLS = 'flex-1 min-w-0 py-1.5 px-1.5 sm:px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1 bg-blue-600/30 border-blue-400/70 text-blue-100';
+const SEG_IDLE_CLS = 'flex-1 min-w-0 py-1.5 px-1.5 sm:px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1 bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70';
 
 function syncGlobeControlsUI() {
   if (rangeSpinSpeed) rangeSpinSpeed.value = String(state.spinSpeed);
@@ -1028,6 +1028,28 @@ function closeSettingsModal() {
 if (ui.btnOpenSettings) ui.btnOpenSettings.addEventListener('click', openSettingsModal);
 if (ui.btnCloseSettings) ui.btnCloseSettings.addEventListener('click', closeSettingsModal);
 if (ui.settingsModal) ui.settingsModal.addEventListener('click', (e) => { if (e.target === ui.settingsModal) closeSettingsModal(); });
+const btnResetSettings = document.getElementById('btn-reset-settings');
+if (btnResetSettings) {
+  btnResetSettings.addEventListener('click', () => {
+    state.spinSpeed = 1.0;
+    state.spinTurns = 2;
+    state.spinDir = 1;
+    state.ballWeight = 'normal';
+    state.baffleShape = 'triangular';
+    state.presentationMode = 'direta';
+    state.tiebreakMode = 'overlay';
+    state.soundEnabled = true;
+    state.soundMode = 'so-giro';
+    state.theme = 'escuro';
+    state.winMode = 'linha';
+    const winModeSelect = document.getElementById('select-win-mode');
+    if (winModeSelect) winModeSelect.value = 'linha';
+    syncSoundUI();
+    applyGlobeSettingChange();
+    renderCardsModal();
+    showToast('Configurações restauradas para o padrão.', 'success');
+  });
+}
 
 let cardsModalReturnFocus = null;
 const cardsGridEl = document.getElementById('cards-grid');
@@ -1191,15 +1213,29 @@ const tutorial = createTutorialController({
     {
       selector: '#btn-open-settings',
       placement: 'bottom',
-      title: 'Configurações',
-      body: 'Personalize velocidade, quantidade de giros, sentido, peso das bolas, palhetas, apresentação, Pedra Maior, som e tema.',
+      title: 'Configurações do globo',
+      body: '• Velocidade (0.5×–2.0×): rapidez do giro.\n• Giros (1–10): voltas ao clicar em “Girar”.\n• Sentido: horário ou anti-horário.\n• Peso: leves (pulam mais), normal ou pesadas (mais firmes).',
+      shortcut: 'O',
+    },
+    {
+      selector: '#btn-open-settings',
+      placement: 'bottom',
+      title: 'Formatos de palhetas',
+      body: '• Reta: 4 pás clássicas.\n• Oblíqua: pás em ±28° que cruzam as bolas.\n• Escalonada: 20 aletas (laterais + centro).\n• Triangular: pás em V + 4 pinos inclinados 3D.',
+      shortcut: 'O',
+    },
+    {
+      selector: '#btn-open-settings',
+      placement: 'bottom',
+      title: 'Apresentação, Desempate e Mais',
+      body: '• Apresentação: Direta ou Letra → Número.\n• Pedra Maior: Overlay ou Globo 3D.\n• Som: Só o giro ou Completo (madeira).\n• Tema: Escuro ou Claro (com projetor).\n• Vitória: Quina ou Cartela Cheia.',
       shortcut: 'O',
     },
     {
       selector: '#btn-tutorial',
       placement: 'bottom',
-      title: 'Ajuda e Tutorial',
-      body: 'Sempre que quiser rever este passo a passo, clique neste botão de interrogação.',
+      title: 'Ajuda e Atalhos',
+      body: 'Espaço: sortear · G: girar · C: resetar câmera · M: som · F: tela cheia · P: projetor · O: configurações · Esc: fechar modais.\nClique aqui quando quiser rever o tour.',
       shortcut: 'H',
     },
   ],

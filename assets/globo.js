@@ -105,16 +105,29 @@ function buildBaffleSegments(shape) {
   }
 
   if (shape === 'escalonada') {
-    // Proposta 2: 8 aletas curtas assimétricas espalhadas em X, ângulos e alturas
+    // 16 aletas laterais (8 + 8 espelhadas na lateral oposta com inclinação inversa)
+    // + 4 aletas centrais em x=0 (±34°) para empurrar as bolas do meio para os lados
+    // e evitar viés de saída na portinhola central.
+    const baseSideFlights = [
+      { cx: -1.05, deg: 0, width: 1.00, depth: 0.54, yawDeg: 18 },
+      { cx: -0.95, deg: 45, width: 0.95, depth: 0.48, yawDeg: -20 },
+      { cx: 1.05, deg: 90, width: 1.00, depth: 0.56, yawDeg: -18 },
+      { cx: -0.95, deg: 135, width: 0.95, depth: 0.48, yawDeg: 22 },
+      { cx: -1.05, deg: 180, width: 1.00, depth: 0.52, yawDeg: -18 },
+      { cx: 0.95, deg: 225, width: 0.95, depth: 0.50, yawDeg: 20 },
+      { cx: 1.05, deg: 270, width: 1.00, depth: 0.58, yawDeg: 18 },
+      { cx: -0.95, deg: 315, width: 0.95, depth: 0.46, yawDeg: -22 },
+    ];
+    const centerFlights = [
+      { cx: 0, deg: 22.5, width: 1.15, depth: 0.56, yawDeg: 34 },
+      { cx: 0, deg: 112.5, width: 1.15, depth: 0.56, yawDeg: -34 },
+      { cx: 0, deg: 202.5, width: 1.15, depth: 0.56, yawDeg: 34 },
+      { cx: 0, deg: 292.5, width: 1.15, depth: 0.56, yawDeg: -34 },
+    ];
     const flights = [
-      { cx: -1.05, deg: 0, width: 1.05, depth: 0.54, yawDeg: 14 },
-      { cx: 0.35, deg: 45, width: 1.15, depth: 0.42, yawDeg: -16 },
-      { cx: 1.05, deg: 90, width: 1.00, depth: 0.56, yawDeg: -12 },
-      { cx: -0.40, deg: 135, width: 1.15, depth: 0.44, yawDeg: 18 },
-      { cx: -1.00, deg: 180, width: 1.10, depth: 0.50, yawDeg: -15 },
-      { cx: 0.50, deg: 225, width: 1.05, depth: 0.46, yawDeg: 16 },
-      { cx: 1.00, deg: 270, width: 1.05, depth: 0.58, yawDeg: 12 },
-      { cx: -0.25, deg: 315, width: 1.15, depth: 0.40, yawDeg: -18 },
+      ...baseSideFlights,
+      ...baseSideFlights.map((f) => ({ ...f, cx: -f.cx, yawDeg: -f.yawDeg })),
+      ...centerFlights,
     ];
     for (const f of flights) {
       const radialAngle = (f.deg * Math.PI) / 180;

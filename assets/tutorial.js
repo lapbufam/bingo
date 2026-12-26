@@ -158,7 +158,10 @@ export function createTutorialController({
     if (stepBadge) stepBadge.textContent = `${currentIndex + 1} / ${total}`;
     if (progressBar) progressBar.style.width = `${Math.round(((currentIndex + 1) / total) * 100)}%`;
     if (titleEl) titleEl.textContent = step.title;
-    if (bodyEl) bodyEl.textContent = step.body;
+    if (bodyEl) {
+      bodyEl.classList.add('whitespace-pre-line');
+      bodyEl.textContent = step.body;
+    }
 
     if (shortcutWrap && shortcutEl) {
       if (step.shortcut) {
