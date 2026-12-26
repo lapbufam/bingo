@@ -77,7 +77,7 @@ export function loadSavedState(state, storageKey = STORAGE_KEY) {
     state.spinTurns = globeSettings.spinTurns ?? DEFAULT_SPIN_TURNS;
     state.spinDir = globeSettings.spinDir ?? 1;
     state.ballWeight = globeSettings.ballWeight ?? 'normal';
-    state.baffleShape = globeSettings.baffleShape ?? 'triangular';
+    state.baffleShape = globeSettings.baffleShape ?? 'escalonada';
     state.presentationMode = VALID_PRESENTATION_MODES.includes(parsed.presentationMode) ? parsed.presentationMode : 'direta';
     state.tiebreakMode = globeSettings.tiebreakMode ?? 'overlay';
     state.soundEnabled = parsed.soundEnabled !== false;

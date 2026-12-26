@@ -41,7 +41,7 @@ const state = {
   spinTurns: DEFAULT_SPIN_TURNS,
   spinDir: 1,
   ballWeight: 'normal',
-  baffleShape: 'triangular',
+  baffleShape: 'escalonada',
   presentationMode: 'direta',
   tiebreakMode: 'overlay',
   soundMode: 'so-giro',
@@ -1035,7 +1035,7 @@ if (btnResetSettings) {
     state.spinTurns = 2;
     state.spinDir = 1;
     state.ballWeight = 'normal';
-    state.baffleShape = 'triangular';
+    state.baffleShape = 'escalonada';
     state.presentationMode = 'direta';
     state.tiebreakMode = 'overlay';
     state.soundEnabled = true;

@@ -344,7 +344,7 @@ export function createGloboStage({
     spinSpeed: typeof initialSettings.spinSpeed === 'number' ? initialSettings.spinSpeed : 1.0,
     spinDir: initialSettings.spinDir === -1 ? -1 : 1,
     ballWeight: VALID_BALL_WEIGHTS.includes(initialSettings.ballWeight) ? initialSettings.ballWeight : 'normal',
-    baffleShape: VALID_BAFFLE_SHAPES.includes(initialSettings.baffleShape) ? initialSettings.baffleShape : 'triangular',
+    baffleShape: VALID_BAFFLE_SHAPES.includes(initialSettings.baffleShape) ? initialSettings.baffleShape : 'escalonada',
     theme: initialSettings.theme === 'claro' ? 'claro' : 'escuro',
   };
 
@@ -362,6 +362,7 @@ export function createGloboStage({
   const heldTieBalls = [];
   const balls = [];
   const activeBallsBuffer = [];
+  const hatchCandidatesBuffer = [];
   let ballFontRefreshScheduled = false;
   let threeReady = false;
   let renderer = null;
@@ -1019,6 +1020,7 @@ export function createGloboStage({
 
     const globeRotX = globeGroup.rotation.x;
     const allowLocalHatchExit = mode === 'interactive';
+    hatchCandidatesBuffer.length = 0;
 
     for (let i = 0; i < activeBalls.length; i++) {
       const b = activeBalls[i];
@@ -1056,17 +1058,21 @@ export function createGloboStage({
         const dz = b.localPos.z - HATCH_LOCAL_POS.z;
         const horizDist = Math.sqrt(dx * dx + dz * dz);
         if (horizDist < HATCH_OPEN_RADIUS && b.localPos.y < HATCH_LOCAL_POS.y + 0.42) {
-          setHatchOpen(false);
-          b.inGlobe = false;
-          b.onChute = true;
-          b.chuteT = 0;
-          b.chuteSpeed = Math.max(0.32, b.vel.length() * 0.14);
-          activeChuteBall = b;
-          setSpinPhase('idle');
-          if (typeof hooks.onChuteExit === 'function') hooks.onChuteExit(b.number, b.chuteSpeed);
-          continue;
+          hatchCandidatesBuffer.push(b);
         }
       }
+    }
+
+    if (hatchCandidatesBuffer.length > 0 && allowLocalHatchExit && hatchOpen && !activeChuteBall) {
+      const chosen = hatchCandidatesBuffer[Math.floor(Math.random() * hatchCandidatesBuffer.length)];
+      setHatchOpen(false);
+      chosen.inGlobe = false;
+      chosen.onChute = true;
+      chosen.chuteT = 0;
+      chosen.chuteSpeed = Math.max(0.32, chosen.vel.length() * 0.14);
+      activeChuteBall = chosen;
+      setSpinPhase('idle');
+      if (typeof hooks.onChuteExit === 'function') hooks.onChuteExit(chosen.number, chosen.chuteSpeed);
     }
 
     const activeBaffleSegs = BAFFLE_SEGMENTS[settings.baffleShape] || BAFFLE_SEGMENTS.reta;
