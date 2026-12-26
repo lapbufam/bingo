@@ -5,6 +5,10 @@ export function createBingoAudio() {
   let enabled = true;
   let mode = 'so-giro';
   let lastClackTime = 0;
+  let lastSpinUpdate = 0;
+  let lastSpinActive = false;
+  let lastSpinSpeed = -1;
+  let lastSpinBalls = -1;
   let noiseBuffer = null;
 
   let spinGraphReady = false;
@@ -97,9 +101,29 @@ export function createBingoAudio() {
     const speed = Math.abs(angularVel);
 
     if (!enabled || speed < 0.45 || activeBallsCount <= 0) {
-      spinMasterGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      if (lastSpinActive) {
+        spinMasterGain.gain.setTargetAtTime(0.0001, now, 0.08);
+        lastSpinActive = false;
+        lastSpinSpeed = 0;
+        lastSpinBalls = activeBallsCount;
+        lastSpinUpdate = now;
+      }
       return;
     }
+
+    if (
+      lastSpinActive &&
+      now - lastSpinUpdate < 0.06 &&
+      Math.abs(speed - lastSpinSpeed) < 0.12 &&
+      activeBallsCount === lastSpinBalls
+    ) {
+      return;
+    }
+
+    lastSpinActive = true;
+    lastSpinSpeed = speed;
+    lastSpinBalls = activeBallsCount;
+    lastSpinUpdate = now;
 
     const speedNorm = Math.min(1, (speed - 0.45) / 5.8);
     const ballFactor = 0.35 + 0.65 * Math.min(1, activeBallsCount / 30);
@@ -114,6 +138,7 @@ export function createBingoAudio() {
   function setEnabled(val) {
     enabled = !!val;
     if (!enabled && spinGraphReady && ctx) {
+      lastSpinActive = false;
       spinMasterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04);
     }
   }
@@ -148,7 +173,7 @@ export function createBingoAudio() {
   function playBallClack(intensity = 0.5) {
     if (mode !== 'completo' || !enabled || !ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
-    if (now - lastClackTime < 0.028) return;
+    if (now - lastClackTime < 0.055) return;
     lastClackTime = now;
 
     const osc = ctx.createOscillator();

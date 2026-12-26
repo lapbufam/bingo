@@ -32,7 +32,8 @@ const HATCH_LOCAL_POS = new THREE.Vector3(0, -GLOBE_RADIUS + 0.05, 0.42);
 const HATCH_OPEN_RADIUS = 0.58;
 
 const FIXED_DT = 1 / 60;
-const SUB_STEPS = 5;
+const SUB_STEPS = 3;
+const MAX_PHYSICS_TICKS_PER_FRAME = 2;
 
 const PHYS_INNER_R = GLOBE_RADIUS - BALL_RADIUS - 0.07;
 const PHYS_INV_BALL_R = 1 / BALL_RADIUS;
@@ -500,12 +501,10 @@ export function createGloboStage({
 
   function getTieCoveredMaterial() {
     if (tieCoveredMaterial) return tieCoveredMaterial;
-    tieCoveredMaterial = new THREE.MeshPhysicalMaterial({
+    tieCoveredMaterial = new THREE.MeshStandardMaterial({
       color: 0xd9b47e,
-      roughness: 0.62,
+      roughness: 0.56,
       metalness: 0.0,
-      clearcoat: 0.18,
-      clearcoatRoughness: 0.5,
     });
     return tieCoveredMaterial;
   }
@@ -599,19 +598,17 @@ export function createGloboStage({
   function initBalls() {
     if (!threeReady) return;
     if (balls.length === 0) {
-      const sharedBallGeo = new THREE.SphereGeometry(BALL_RADIUS, 24, 24);
+      const sharedBallGeo = new THREE.SphereGeometry(BALL_RADIUS, 16, 14);
       for (let num = 1; num <= 75; num++) {
         const tex = createBallTexture(num);
-        const mat = new THREE.MeshPhysicalMaterial({
+        const mat = new THREE.MeshStandardMaterial({
           map: tex,
-          roughness: 0.62,
+          roughness: 0.56,
           metalness: 0.0,
-          clearcoat: 0.18,
-          clearcoatRoughness: 0.5,
         });
         const mesh = new THREE.Mesh(sharedBallGeo, mat);
         mesh.castShadow = true;
-        mesh.receiveShadow = true;
+        mesh.receiveShadow = false;
         scene.add(mesh);
 
         balls.push({
@@ -1078,7 +1075,7 @@ export function createGloboStage({
     const isTriXY = settings.baffleShape === 'triangular';
     const isPlate3D = settings.baffleShape === 'obliqua' || settings.baffleShape === 'escalonada';
 
-    for (let iter = 0; iter < 3; iter++) {
+    for (let iter = 0; iter < 2; iter++) {
       for (let i = 0; i < activeBalls.length; i++) {
         const b = activeBalls[i];
         if (!b.inGlobe) continue;
@@ -1433,13 +1430,18 @@ export function createGloboStage({
       if (balls[i].inGlobe) activeBallsBuffer.push(balls[i]);
     }
 
-    physicsAccumulator += Math.min(dt, 0.05);
-    while (physicsAccumulator >= FIXED_DT) {
+    physicsAccumulator += Math.min(dt, FIXED_DT * MAX_PHYSICS_TICKS_PER_FRAME);
+    let ticks = 0;
+    while (physicsAccumulator >= FIXED_DT && ticks < MAX_PHYSICS_TICKS_PER_FRAME) {
       const subDt = FIXED_DT / SUB_STEPS;
       for (let s = 0; s < SUB_STEPS; s++) {
         stepSinglePhysicsSubstep(subDt, activeBallsBuffer);
       }
       physicsAccumulator -= FIXED_DT;
+      ticks++;
+    }
+    if (physicsAccumulator > FIXED_DT) {
+      physicsAccumulator = FIXED_DT;
     }
 
     if (freeSpinCompletedPending) {
@@ -1566,7 +1568,7 @@ export function createGloboStage({
     camera = new THREE.PerspectiveCamera(40, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 100);
     camera.position.copy(DEFAULT_CAM_POS);
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1597,8 +1599,8 @@ export function createGloboStage({
     const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
     keyLight.position.set(6, 11, 8);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = 2048;
-    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
     keyLight.shadow.camera.near = 2;
     keyLight.shadow.camera.far = 30;
     keyLight.shadow.camera.left = -8;
@@ -1774,7 +1776,6 @@ export function createGloboStage({
       const rib = new THREE.Mesh(meridianGeo, chromeMat);
       rib.rotation.y = (i / 24) * Math.PI * 2;
       rib.rotation.z = -Math.PI / 2 + POLAR_ANGLE;
-      rib.castShadow = true;
       globeGroup.add(rib);
     }
 
