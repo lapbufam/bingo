@@ -3,7 +3,14 @@ import {
   hashSeed,
   createRng,
   generateCardFromSeed,
+  normalizeSeed,
+  getRoomCardSeed,
 } from './bingo-rules.js';
+import {
+  isRoomsConfigured,
+  getRoomPublic,
+  registerCard,
+} from './rooms-api.js';
 
 export { hashSeed, createRng, generateCardFromSeed };
 
@@ -11,14 +18,28 @@ const MARKS_KEY_PREFIX = 'bingo75_cartela_marks_v1:';
 const THEME_KEY = 'bingo75_cartela_theme_v1';
 const RANDOM_SEED_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const RANDOM_SEED_LENGTH = 6;
+const ROOM_CODE_PATTERN = /^[A-Z0-9]{6}$/;
+
+const ROOM_ERROR_MESSAGES = {
+  NAO_CONFIGURADO: 'Salas online não configuradas neste servidor.',
+  ERRO_REDE: 'Sem conexão com a internet. Tente novamente.',
+  SALA_NAO_ENCONTRADA: 'Sala não encontrada. Confira o código.',
+  SALA_FECHADA: 'Esta sala já iniciou o sorteio e não aceita novas cartelas.',
+  SEED_DUPLICADO: 'Este nome/seed já está em uso nesta sala. Tente outro.',
+  SEED_INVALIDO: 'Informe um nome/seed entre 1 e 40 caracteres.',
+};
 
 const ui = {
   seedView: document.getElementById('seed-view'),
   cardView: document.getElementById('card-view'),
   seedForm: document.getElementById('seed-form'),
+  inputRoom: document.getElementById('input-room'),
+  roomStatus: document.getElementById('room-status'),
   inputSeed: document.getElementById('input-seed'),
   seedError: document.getElementById('seed-error'),
+  btnSubmitSeed: document.getElementById('btn-submit-seed'),
   btnRandomSeed: document.getElementById('btn-random-seed'),
+  roomBadge: document.getElementById('room-badge'),
   seedDisplay: document.getElementById('seed-display'),
   markedCount: document.getElementById('marked-count'),
   cardGrid: document.getElementById('card-grid'),
@@ -31,9 +52,12 @@ const ui = {
   themeLabel: document.getElementById('theme-label'),
 };
 
+let currentRoom = null;
 let currentSeed = null;
+let currentMarksKey = null;
 let currentMarks = new Set();
 let clearConfirmTimer = null;
+let isSubmitting = false;
 
 // =========================================================================
 // Seed aleatória (geração determinística vem de bingo-rules.js)
@@ -108,23 +132,84 @@ function applyTheme(theme) {
 // =========================================================================
 // URL e navegação
 // =========================================================================
-function getSeedFromUrl() {
+function getUrlParams() {
   const params = new URLSearchParams(window.location.search);
-  const raw = params.get('seed');
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  return trimmed.length > 0 ? trimmed : null;
+  const rawSeed = params.get('seed');
+  const rawRoom = params.get('sala');
+  const seed = rawSeed && rawSeed.trim().length > 0 ? rawSeed.trim() : null;
+  const room = rawRoom && rawRoom.trim().length > 0 ? normalizeSeed(rawRoom) : null;
+  return { seed, room };
 }
 
-function setSeedInUrl(seed, { replace = false } = {}) {
+function setUrlParams({ seed = null, room = null } = {}, { replace = false } = {}) {
   const url = new URL(window.location.href);
-  if (seed) {
-    url.searchParams.set('seed', seed);
-  } else {
-    url.searchParams.delete('seed');
-  }
+  if (room) url.searchParams.set('sala', room);
+  else url.searchParams.delete('sala');
+
+  if (seed) url.searchParams.set('seed', seed);
+  else url.searchParams.delete('seed');
+
   const method = replace ? 'replaceState' : 'pushState';
   window.history[method]({}, '', url);
+}
+
+function showSeedError(message) {
+  ui.seedError.textContent = message;
+  ui.seedError.classList.remove('hidden');
+}
+
+function setRoomStatus(message, tone = 'neutral') {
+  if (!message) {
+    ui.roomStatus.textContent = '';
+    ui.roomStatus.classList.add('hidden');
+    return;
+  }
+  ui.roomStatus.textContent = message;
+  ui.roomStatus.classList.remove('hidden', 'text-emerald-400', 'text-red-400', 'text-theme-secondary');
+  if (tone === 'ok') ui.roomStatus.classList.add('text-emerald-400');
+  else if (tone === 'error') ui.roomStatus.classList.add('text-red-400');
+  else ui.roomStatus.classList.add('text-theme-secondary');
+}
+
+function setSubmitting(busy) {
+  isSubmitting = busy;
+  if (ui.btnSubmitSeed) ui.btnSubmitSeed.disabled = busy;
+  ui.btnRandomSeed.disabled = busy;
+  if (ui.btnSubmitSeed) ui.btnSubmitSeed.style.opacity = busy ? '0.65' : '1';
+  ui.btnRandomSeed.style.opacity = busy ? '0.65' : '1';
+}
+
+function formatRoomError(code) {
+  return ROOM_ERROR_MESSAGES[code] || 'Não foi possível conectar à sala.';
+}
+
+async function checkRoomBanner(roomCode) {
+  if (!roomCode) {
+    setRoomStatus('');
+    return;
+  }
+  if (!ROOM_CODE_PATTERN.test(roomCode)) {
+    setRoomStatus('Código da sala deve ter 6 letras ou números.', 'error');
+    return;
+  }
+  if (!isRoomsConfigured()) {
+    setRoomStatus('Salas online não configuradas neste servidor.', 'error');
+    return;
+  }
+  setRoomStatus(`Verificando sala ${roomCode}...`, 'neutral');
+  const res = await getRoomPublic(roomCode);
+  if (ui.inputRoom && normalizeSeed(ui.inputRoom.value) !== roomCode) return;
+
+  if (!res.ok) {
+    setRoomStatus(formatRoomError(res.error), 'error');
+    return;
+  }
+  if (res.status === 'aberta') {
+    const modo = res.win_mode === 'cheia' ? 'Cartela cheia' : 'Linha/Coluna/Diagonal';
+    setRoomStatus(`Sala ${res.code} aberta (${modo}).`, 'ok');
+  } else {
+    setRoomStatus(`Sala ${res.code} não aceita novas cartelas (${res.status}).`, 'error');
+  }
 }
 
 // =========================================================================
@@ -146,24 +231,42 @@ function updateCounter() {
   if (currentMarks.size === 0) resetClearButton();
 }
 
-function renderSeedView() {
+function renderSeedView(roomCode = null) {
+  currentRoom = roomCode && ROOM_CODE_PATTERN.test(roomCode) ? roomCode : null;
   currentSeed = null;
+  currentMarksKey = null;
   currentMarks = new Set();
   resetClearButton();
   ui.cardView.classList.add('hidden');
   ui.seedView.classList.remove('hidden');
   ui.seedError.classList.add('hidden');
   ui.inputSeed.value = '';
-  document.title = 'Bingo 75 — Cartela';
+  if (ui.inputRoom) ui.inputRoom.value = roomCode || '';
+  document.title = roomCode ? `Bingo 75 — Sala ${roomCode}` : 'Bingo 75 — Cartela';
+  checkRoomBanner(roomCode);
 }
 
-function renderCardView(seed) {
-  currentSeed = seed;
-  currentMarks = loadMarks(seed);
+function renderCardView(seed, roomCode = null) {
+  const validRoom = roomCode && ROOM_CODE_PATTERN.test(roomCode) ? roomCode : null;
+  const displaySeed = validRoom ? normalizeSeed(seed) : seed;
+  const effectiveSeed = validRoom ? getRoomCardSeed(validRoom, displaySeed) : seed;
+
+  currentRoom = validRoom;
+  currentSeed = displaySeed;
+  currentMarksKey = validRoom ? effectiveSeed : displaySeed;
+  currentMarks = loadMarks(currentMarksKey);
   resetClearButton();
 
-  const grid = generateCardFromSeed(seed);
-  ui.seedDisplay.textContent = seed;
+  const grid = generateCardFromSeed(effectiveSeed);
+  ui.seedDisplay.textContent = displaySeed;
+  if (ui.roomBadge) {
+    if (validRoom) {
+      ui.roomBadge.textContent = `SALA ${validRoom}`;
+      ui.roomBadge.classList.remove('hidden');
+    } else {
+      ui.roomBadge.classList.add('hidden');
+    }
+  }
   ui.cardGrid.innerHTML = '';
 
   const fragment = document.createDocumentFragment();
@@ -198,16 +301,67 @@ function renderCardView(seed) {
 
   ui.seedView.classList.add('hidden');
   ui.cardView.classList.remove('hidden');
-  document.title = `Bingo 75 — Cartela ${seed}`;
+  document.title = validRoom
+    ? `Bingo 75 — Sala ${validRoom} · ${displaySeed}`
+    : `Bingo 75 — Cartela ${displaySeed}`;
 }
 
 function syncViewFromUrl() {
-  const seed = getSeedFromUrl();
+  const { seed, room } = getUrlParams();
   if (seed) {
-    renderCardView(seed);
+    renderCardView(seed, room);
   } else {
-    renderSeedView();
+    renderSeedView(room);
   }
+}
+
+async function openOrRegisterCard(rawSeed) {
+  if (isSubmitting) return;
+  const rawRoom = ui.inputRoom ? ui.inputRoom.value : '';
+  const roomCode = normalizeSeed(rawRoom);
+
+  if (!roomCode) {
+    const cleanSeed = String(rawSeed || '').trim();
+    if (!cleanSeed) {
+      showSeedError('Informe um código para abrir a cartela.');
+      ui.inputSeed.focus();
+      return;
+    }
+    ui.seedError.classList.add('hidden');
+    setUrlParams({ seed: cleanSeed, room: null });
+    renderCardView(cleanSeed, null);
+    return;
+  }
+
+  if (!ROOM_CODE_PATTERN.test(roomCode)) {
+    setRoomStatus('Código da sala deve ter 6 letras ou números.', 'error');
+    if (ui.inputRoom) ui.inputRoom.focus();
+    return;
+  }
+
+  const seedNorm = normalizeSeed(rawSeed);
+  if (!seedNorm || seedNorm.length > 40) {
+    showSeedError('Informe um nome/seed entre 1 e 40 caracteres.');
+    ui.inputSeed.focus();
+    return;
+  }
+
+  ui.seedError.classList.add('hidden');
+  setSubmitting(true);
+  setRoomStatus(`Registrando cartela na sala ${roomCode}...`, 'neutral');
+  const res = await registerCard(roomCode, seedNorm);
+  setSubmitting(false);
+
+  if (!res.ok) {
+    showSeedError(formatRoomError(res.error));
+    setRoomStatus('', 'neutral');
+    return;
+  }
+
+  const confirmedSeed = res.seed_norm || seedNorm;
+  const confirmedRoom = res.code || roomCode;
+  setUrlParams({ seed: confirmedSeed, room: confirmedRoom });
+  renderCardView(confirmedSeed, confirmedRoom);
 }
 
 // =========================================================================
@@ -215,7 +369,7 @@ function syncViewFromUrl() {
 // =========================================================================
 ui.cardGrid.addEventListener('click', (event) => {
   const btn = event.target.closest('button[data-number]');
-  if (!btn || !currentSeed) return;
+  if (!btn || !currentMarksKey) return;
 
   const num = Number(btn.dataset.number);
   if (currentMarks.has(num)) {
@@ -226,23 +380,27 @@ ui.cardGrid.addEventListener('click', (event) => {
     btn.setAttribute('aria-pressed', 'true');
   }
 
-  saveMarks(currentSeed, currentMarks);
+  saveMarks(currentMarksKey, currentMarks);
   resetClearButton();
   updateCounter();
 });
 
 ui.seedForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  const seed = ui.inputSeed.value.trim();
-  if (!seed) {
-    ui.seedError.classList.remove('hidden');
-    ui.inputSeed.focus();
-    return;
-  }
-  ui.seedError.classList.add('hidden');
-  setSeedInUrl(seed);
-  renderCardView(seed);
+  openOrRegisterCard(ui.inputSeed.value);
 });
+
+if (ui.inputRoom) {
+  ui.inputRoom.addEventListener('input', () => {
+    const val = normalizeSeed(ui.inputRoom.value);
+    ui.seedError.classList.add('hidden');
+    if (val.length === 6) {
+      checkRoomBanner(val);
+    } else if (val.length === 0) {
+      setRoomStatus('');
+    }
+  });
+}
 
 ui.inputSeed.addEventListener('input', () => {
   if (ui.inputSeed.value.trim().length > 0) {
@@ -251,18 +409,17 @@ ui.inputSeed.addEventListener('input', () => {
 });
 
 ui.btnRandomSeed.addEventListener('click', () => {
-  const seed = generateRandomSeed();
-  setSeedInUrl(seed);
-  renderCardView(seed);
+  openOrRegisterCard(generateRandomSeed());
 });
 
 ui.btnChangeSeed.addEventListener('click', () => {
-  setSeedInUrl(null);
-  renderSeedView();
+  const keepRoom = currentRoom;
+  setUrlParams({ seed: null, room: keepRoom });
+  renderSeedView(keepRoom);
 });
 
 ui.btnClearMarks.addEventListener('click', () => {
-  if (!currentSeed || currentMarks.size === 0) return;
+  if (!currentMarksKey || currentMarks.size === 0) return;
 
   if (!clearConfirmTimer) {
     ui.clearMarksLabel.textContent = 'Confirmar limpeza?';
@@ -272,7 +429,7 @@ ui.btnClearMarks.addEventListener('click', () => {
   }
 
   currentMarks.clear();
-  saveMarks(currentSeed, currentMarks);
+  saveMarks(currentMarksKey, currentMarks);
   ui.cardGrid.querySelectorAll('button[data-number]').forEach((btn) => {
     btn.setAttribute('aria-pressed', 'false');
   });

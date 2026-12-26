@@ -5,6 +5,7 @@ import {
   VALID_PRESENTATION_MODES,
   VALID_SOUND_MODES,
   DEFAULT_SPIN_TURNS,
+  normalizeSeed,
   sanitizeCard,
   sanitizeDrawn,
   sanitizeGlobeSettings,
@@ -12,6 +13,76 @@ import {
 
 export const STORAGE_KEY = 'bingo75_cards_v1';
 export const TUTORIAL_STORAGE_KEY = 'bingo75_tutorial_dismissed_v1';
+export const ROOM_STORAGE_KEY = 'bingo75_room_v1';
+
+const VALID_ROOM_STATUSES = ['aberta', 'em_andamento', 'encerrada'];
+const ROOM_CODE_PATTERN = /^[A-Z0-9]{6}$/;
+
+function sanitizeRoomState(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const code = normalizeSeed(raw.code);
+  const hostToken = typeof raw.hostToken === 'string' ? raw.hostToken.trim() : '';
+  if (!ROOM_CODE_PATTERN.test(code) || !hostToken) return null;
+
+  const status = VALID_ROOM_STATUSES.includes(raw.status) ? raw.status : 'aberta';
+  const winMode = VALID_WIN_MODES.includes(raw.winMode) ? raw.winMode : 'linha';
+  const seen = new Set();
+  const seeds = [];
+  if (Array.isArray(raw.seeds)) {
+    for (const s of raw.seeds) {
+      const norm = normalizeSeed(s);
+      if (!norm || norm.length > 40 || seen.has(norm)) continue;
+      seen.add(norm);
+      seeds.push(norm);
+    }
+  }
+
+  return {
+    code,
+    hostToken,
+    status,
+    winMode,
+    seeds,
+    revealedMode: raw.revealedMode === true,
+  };
+}
+
+export function loadActiveRoom(storageKey = ROOM_STORAGE_KEY) {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return sanitizeRoomState(parsed);
+  } catch (e) {
+    console.warn('Erro ao carregar sala ativa:', e);
+    return null;
+  }
+}
+
+export function saveActiveRoom(room, storageKey = ROOM_STORAGE_KEY) {
+  try {
+    if (!room) {
+      localStorage.removeItem(storageKey);
+      return;
+    }
+    const clean = sanitizeRoomState(room);
+    if (!clean) {
+      localStorage.removeItem(storageKey);
+      return;
+    }
+    localStorage.setItem(storageKey, JSON.stringify(clean));
+  } catch (e) {
+    console.warn('Erro ao salvar sala ativa:', e);
+  }
+}
+
+export function clearActiveRoom(storageKey = ROOM_STORAGE_KEY) {
+  try {
+    localStorage.removeItem(storageKey);
+  } catch (e) {
+    console.warn('Erro ao limpar sala ativa:', e);
+  }
+}
 
 export function loadTutorialDismissed(storageKey = TUTORIAL_STORAGE_KEY) {
   try {

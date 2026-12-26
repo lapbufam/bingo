@@ -25,6 +25,7 @@ import { createGloboStage } from './globo.js';
 import { createProjectorPublisher } from './sync.js';
 import { createTiebreakController } from './tiebreak.js';
 import { createTutorialController } from './tutorial.js';
+import { createRoomsController } from './rooms-controller.js';
 
 // =========================================================================
 // 1. ESTADO GLOBAL DO JOGO E REFERÊNCIAS DE UI
@@ -117,6 +118,13 @@ const ui = {
   btnCloseCards: document.getElementById('btn-close-cards'),
   btnGenerateCards: document.getElementById('btn-generate-cards'),
 };
+
+const rooms = createRoomsController({
+  getWinMode: () => state.winMode,
+  getDrawn: () => state.drawn,
+  getDrawnSet: () => state.drawnSet,
+  showToast,
+});
 
 function syncMobileStatus(text, colorClass = 'text-emerald-300') {
   if (ui.mobileStatusPill) {
@@ -440,6 +448,7 @@ function updateHUD() {
   }
 
   renderBoard();
+  rooms.updateProximity();
 }
 
 const REVEAL_AUTO_CLOSE_MS = 6000;
@@ -1117,6 +1126,7 @@ document.getElementById('select-win-mode').addEventListener('change', (e) => {
   state.winMode = VALID_WIN_MODES.includes(e.target.value) ? e.target.value : 'linha';
   saveState(state);
   renderCardsModal();
+  rooms.updateProximity();
 });
 document.getElementById('input-search-card').addEventListener('input', () => renderCardsModal());
 
@@ -1254,6 +1264,7 @@ function getVisibleDialog() {
     tutorial.getOverlayEl(),
     document.getElementById('confirm-modal'),
     ui.settingsModal,
+    rooms.getModalEl(),
     ui.cardsModal,
     ui.tiebreakOverlay,
     ui.boardDrawer,
@@ -1276,6 +1287,7 @@ window.addEventListener('keydown', (e) => {
   const tutorialOpen = tutorial.isOpen();
   const confirmOpen = !document.getElementById('confirm-modal').classList.contains('hidden');
   const settingsOpen = ui.settingsModal && !ui.settingsModal.classList.contains('hidden');
+  const roomsOpen = rooms.isOpen();
   const cardsOpen = !ui.cardsModal.classList.contains('hidden');
   const revealOpen = !ui.revealOverlay.classList.contains('hidden');
   const tiebreakOpen = ui.tiebreakOverlay && !ui.tiebreakOverlay.classList.contains('hidden');
@@ -1309,6 +1321,7 @@ window.addEventListener('keydown', (e) => {
     if (tutorialOpen) return tutorial.close();
     if (confirmOpen) return closeConfirmModal();
     if (settingsOpen) return closeSettingsModal();
+    if (roomsOpen) return rooms.closeModal();
     if (tiebreakOpen) {
       const tb = tiebreakController.getState();
       if (!tb) return tiebreakController.closeSetup();
@@ -1398,6 +1411,7 @@ function restoreSavedGameState() {
 }
 
 loadSavedState(state);
+rooms.init();
 globo.initScene();
 restoreSavedGameState();
 updateHUD();

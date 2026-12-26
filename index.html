@@ -859,9 +859,9 @@
           </button>
         </div>
 
-        <div id="extra-controls" class="grid grid-cols-2 gap-1.5">
+        <div id="extra-controls" class="grid grid-cols-3 gap-1.5">
           <button id="btn-open-projector" title="Abrir janela dedicada do projetor (Tecla P)" aria-label="Abrir janela do projetor (Tecla P)"
-            class="py-2 px-2.5 rounded-xl bg-blue-800/90 hover:bg-blue-700 border border-blue-400/40 text-xs font-extrabold text-white flex items-center justify-center gap-1.5 transition cursor-pointer">
+            class="py-2 px-2 rounded-xl bg-blue-800/90 hover:bg-blue-700 border border-blue-400/40 text-xs font-extrabold text-white flex items-center justify-center gap-1.5 transition cursor-pointer">
             <span id="projector-status-dot" class="w-2 h-2 rounded-full bg-slate-400/70 shrink-0 transition-colors" aria-hidden="true"></span>
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
@@ -869,13 +869,48 @@
             <span id="projector-btn-label" class="truncate">Projetor</span>
           </button>
 
+          <button id="btn-open-rooms" title="Criar ou gerenciar sala online" aria-label="Abrir salas de bingo"
+            class="py-2 px-2 rounded-xl bg-emerald-800/90 hover:bg-emerald-700 border border-emerald-400/40 text-xs font-extrabold text-white flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <span id="rooms-status-dot" class="w-2 h-2 rounded-full bg-slate-400/70 shrink-0 transition-colors" aria-hidden="true"></span>
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            <span class="truncate">Salas</span>
+          </button>
+
           <button id="btn-tiebreak" title="Pedra Maior: desempate sorteando uma bola não sorteada para cada empatado" aria-label="Abrir Pedra Maior para desempate"
-            class="py-2 px-2.5 rounded-xl bg-violet-800/90 hover:bg-violet-700 disabled:opacity-40 disabled:cursor-not-allowed border border-violet-400/40 text-xs font-extrabold text-white flex items-center justify-center gap-1.5 transition cursor-pointer">
+            class="py-2 px-2 rounded-xl bg-violet-800/90 hover:bg-violet-700 disabled:opacity-40 disabled:cursor-not-allowed border border-violet-400/40 text-xs font-extrabold text-white flex items-center justify-center gap-1.5 transition cursor-pointer">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-17h10v5a5 5 0 01-10 0V4zM7 6H4a1 1 0 00-1 1c0 2 1.5 3.5 4 3.5M17 6h3a1 1 0 011 1c0 2-1.5 3.5-4 3.5"/>
             </svg>
-            <span class="truncate">Pedra Maior <span id="tiebreak-entry-hint" class="font-bold text-violet-200"></span></span>
+            <span class="truncate">Pedra <span id="tiebreak-entry-hint" class="font-bold text-violet-200"></span></span>
           </button>
+        </div>
+
+        <!-- HUD de Proximidade da Sala Online (somente contadores agregados) -->
+        <div id="room-proximity-hud" class="hidden glass-card rounded-2xl p-2.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0" aria-hidden="true"></span>
+              <span class="text-[11px] font-black uppercase tracking-wider text-slate-200">Sala <span id="room-hud-code" class="text-sky-300">------</span></span>
+              <span id="room-hud-mode" class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-800 border border-white/10 text-slate-300">Linha</span>
+            </div>
+            <button id="btn-room-hud-manage" type="button" class="text-[11px] font-bold text-sky-300 hover:text-sky-200 cursor-pointer shrink-0">Gerenciar</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="rounded-xl bg-sky-500/10 border border-sky-400/25 py-1.5 px-1">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Faltam 2</p>
+              <p id="room-hud-by-two" class="text-lg font-black text-sky-200 tabular-nums leading-tight">0</p>
+            </div>
+            <div class="rounded-xl bg-amber-500/10 border border-amber-400/30 py-1.5 px-1">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Falta 1</p>
+              <p id="room-hud-by-one" class="text-lg font-black text-amber-200 tabular-nums leading-tight">0</p>
+            </div>
+            <div class="rounded-xl bg-emerald-500/10 border border-emerald-400/30 py-1.5 px-1">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Bateu</p>
+              <p id="room-hud-winners" class="text-lg font-black text-emerald-200 tabular-nums leading-tight">0</p>
+            </div>
+          </div>
         </div>
 
         <!-- Botão Mobile para abrir a Grade 1–75 em Drawer (Bottom Sheet) -->
@@ -1444,6 +1479,127 @@
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
             </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE SALAS ONLINE -->
+  <div id="rooms-modal" role="dialog" aria-modal="true" aria-labelledby="rooms-modal-title" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md items-center justify-center p-2.5 sm:p-4">
+    <div id="rooms-modal-content" class="w-full max-w-md min-w-0 max-h-[92dvh] bg-slate-900 border border-emerald-400/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-white/10 shrink-0">
+        <div>
+          <h2 id="rooms-modal-title" class="text-base font-black text-emerald-300 tracking-wide">Salas de Bingo</h2>
+          <p class="text-[11px] text-slate-400">Cartelas criadas no celular, contagem agregada local.</p>
+        </div>
+        <button id="btn-close-rooms" type="button" aria-label="Fechar modal de salas"
+          class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex flex-col gap-4">
+        <div id="rooms-unconfigured-alert" class="hidden rounded-xl bg-amber-500/15 border border-amber-400/35 px-3.5 py-2.5 text-xs font-semibold text-amber-200">
+          Salas online não configuradas. Preencha <code class="font-mono">assets/supabase-config.js</code> seguindo <code class="font-mono">GUIA-SUPABASE.md</code>.
+        </div>
+
+        <!-- Estado 1: Nenhuma sala ativa -->
+        <div id="rooms-view-empty" class="flex flex-col gap-4">
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Crie uma sala para que jogadores montem suas cartelas pelo celular antes do sorteio. Durante o jogo, o painel mostra apenas quantas cartelas estão perto de bater.
+          </p>
+          <div class="rounded-xl bg-slate-950/60 border border-white/10 px-3.5 py-2.5 flex items-center justify-between text-xs">
+            <span class="text-slate-400 font-semibold">Regra inicial</span>
+            <span id="rooms-empty-win-mode" class="text-sky-300 font-extrabold">Linha / Coluna / Diagonal</span>
+          </div>
+          <button id="btn-create-room" type="button"
+            class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-45 disabled:cursor-not-allowed text-white font-black text-sm tracking-wide transition cursor-pointer">
+            Criar sala online
+          </button>
+        </div>
+
+        <!-- Estado 2: Lobby aberto (polling ativo) -->
+        <div id="rooms-view-lobby" class="hidden flex flex-col gap-4">
+          <div class="rounded-2xl bg-slate-950/70 border border-emerald-400/30 p-4 text-center">
+            <p class="text-[11px] font-bold uppercase tracking-widest text-slate-400">Código / PIN da Sala</p>
+            <p id="room-code-display" class="text-4xl font-black tracking-[0.22em] text-emerald-300 mt-1 select-all">------</p>
+            <p id="room-link-preview" class="text-[11px] text-slate-400 truncate mt-2"></p>
+            <button id="btn-room-copy-link" type="button"
+              class="mt-3 px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold text-sky-200 transition cursor-pointer">
+              Copiar link para jogadores
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between rounded-xl bg-slate-950/60 border border-white/10 px-3.5 py-2.5">
+            <div>
+              <p class="text-xs font-bold text-slate-200"><span id="room-lobby-count" class="text-emerald-300 tabular-nums font-black">0</span> cartela(s) cadastrada(s)</p>
+              <p id="room-lobby-poll-status" class="text-[11px] text-slate-400">Atualização automática a cada 4s</p>
+            </div>
+            <button id="btn-room-refresh" type="button"
+              class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold text-slate-200 transition cursor-pointer">
+              Atualizar
+            </button>
+          </div>
+
+          <button id="btn-room-lock" type="button"
+            class="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 font-black text-sm tracking-wide transition cursor-pointer">
+            Iniciar sorteio (travar sala)
+          </button>
+
+          <button id="btn-room-discard" type="button"
+            class="w-full py-2 rounded-xl bg-rose-950/70 hover:bg-rose-800/70 border border-rose-500/30 text-xs font-bold text-rose-200 transition cursor-pointer">
+            Descartar
+          </button>
+        </div>
+
+        <!-- Estado 3: Em andamento -->
+        <div id="rooms-view-active" class="hidden flex flex-col gap-4">
+          <div class="flex items-center justify-between rounded-xl bg-slate-950/60 border border-white/10 px-3.5 py-2.5 text-xs">
+            <span class="font-bold text-slate-200">Sala <span id="room-active-code" class="text-sky-300 font-black">------</span></span>
+            <span class="text-slate-400"><span id="room-active-card-count" class="text-white font-black tabular-nums">0</span> cartelas travadas</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-xl bg-sky-500/10 border border-sky-400/25 py-2.5 px-2">
+              <p class="text-[11px] font-bold uppercase text-sky-300">Faltam 2</p>
+              <p id="room-active-by-two" class="text-2xl font-black text-sky-200 tabular-nums">0</p>
+            </div>
+            <div class="rounded-xl bg-amber-500/10 border border-amber-400/30 py-2.5 px-2">
+              <p class="text-[11px] font-bold uppercase text-amber-300">Falta 1</p>
+              <p id="room-active-by-one" class="text-2xl font-black text-amber-200 tabular-nums">0</p>
+            </div>
+            <div class="rounded-xl bg-emerald-500/10 border border-emerald-400/30 py-2.5 px-2">
+              <p class="text-[11px] font-bold uppercase text-emerald-300">Bateu</p>
+              <p id="room-active-winners" class="text-2xl font-black text-emerald-200 tabular-nums">0</p>
+            </div>
+          </div>
+
+          <button id="btn-room-finish" type="button"
+            class="w-full py-3 rounded-2xl bg-blue-700 hover:bg-blue-600 text-white font-black text-sm tracking-wide transition cursor-pointer">
+            Encerrar partida
+          </button>
+
+          <div class="pt-2 border-t border-white/10 flex flex-col gap-2">
+            <button id="btn-room-reveal" type="button"
+              class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold text-slate-300 transition cursor-pointer">
+              Revelar cartelas (spoiler)
+            </button>
+            <div id="room-reveal-panel" class="hidden flex flex-col gap-1.5 max-h-48 overflow-y-auto smooth-scroll">
+              <div id="room-reveal-list" class="flex flex-col gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Estado 4: Encerrada -->
+        <div id="rooms-view-finished" class="hidden flex flex-col gap-4 text-center">
+          <p id="room-finished-summary" class="text-sm font-bold text-emerald-300"></p>
+          <p class="text-xs text-slate-400">O resumo final e as bolas sorteadas foram salvos na nuvem em uma única escrita.</p>
+          <button id="btn-room-new" type="button"
+            class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm tracking-wide transition cursor-pointer">
+            Nova sala
           </button>
         </div>
       </div>

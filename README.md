@@ -90,3 +90,15 @@ Controles do globo:
 - **Apresentação da bola**: `Direta` (padrão) mostra letra e número juntos. `Letra → Número` mostra só a letra grande no overlay de revelação; o operador clica em "Revelar número" (ou Espaço/Enter) para mostrar o número, e só então o botão vira "Continuar" e o fechamento automático de 6s começa a contar. Esc fecha o overlay direto em qualquer fase. A troca de modo vale da próxima bola em diante. Chime e confete tocam quando o número aparece. Durante a fase só-letra o fundo do overlay fica opaco, para o número atrás (badge, grade) não vazar pelo desfoque; só a tela principal mostra um chip discreto ("Operador: B7") com a bola completa, para o operador anunciar como quiser sem entregar o número à plateia. As bolas são de madeira natural com impressão escura queimada, no 3D, no overlay, no badge e na grade (células sorteadas em madeira; a gaiola continua cromada); os sons de colisão, calha e giro foram retunados para timbre de madeira.
 
 As mudanças são salvas no navegador e enviadas em tempo real para a janela do projetor. A física limita a velocidade tangencial transmitida pela parede/pás e aplica queda suave acima do eixo para evitar que as bolas fiquem coladas na borda por força centrífuga.
+
+## Salas de Bingo (Opcional / Online)
+
+Além do modo offline padrão (`localStorage` + `BroadcastChannel`), a aplicação suporta **Salas de Bingo** opcionais via Supabase (schema `bingo` + RPCs `SECURITY DEFINER`):
+
+- **Host (`index.html`)**: clique em **Salas** para criar uma sala com código/PIN de 6 caracteres, acompanhar novas cartelas por polling leve (4s) e clicar em **Iniciar sorteio** para travar o lobby.
+- **Jogadores (`cartela.html?sala=CODE`)**: entram pelo link ou digitando o código da sala, escolhem um nome/seed (normalizado em maiúsculas) ou geram uma cartela aleatória. A cartela fica vinculada à sala com seed efetivo `${CODIGO}:${SEED}`.
+- **Proximidade e privacidade**: durante o sorteio o controlador vê apenas contadores agregados (**Faltam 2**, **Falta 1**, **Bateu**), calculados localmente sem tráfego por bola. A lista individual fica atrás de um botão escondido com confirmação dupla.
+- **Encerramento**: clicar em **Encerrar partida** grava as bolas sorteadas na nuvem em uma única escrita.
+- **Modo offline intacto**: deixar `assets/supabase-config.js` vazio mantém a aplicação 100% offline sem erros de rede.
+
+Arquivos de referência: `PLANO-SALAS.md`, `ROADMAP-SALAS.md` e `GUIA-SUPABASE.md`.

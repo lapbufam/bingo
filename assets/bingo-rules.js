@@ -257,6 +257,72 @@ export function generateCardFromSeed(seedStr) {
   return generateUniqueCardNumbers(createRng(seedStr));
 }
 
+export function normalizeSeed(raw) {
+  return String(raw ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+}
+
+export function getRoomCardSeed(roomCode, seedRaw) {
+  return `${normalizeSeed(roomCode)}:${normalizeSeed(seedRaw)}`;
+}
+
+export function getCardDistance(card, drawnSet, mode = 'linha') {
+  const isMarked = (r, c) => {
+    const val = card.grid[r][c];
+    if (val === 'LIVRE') return true;
+    return drawnSet.has(val);
+  };
+
+  if (mode === 'cheia') {
+    let missing = 0;
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        if (!isMarked(r, c)) missing++;
+      }
+    }
+    return missing;
+  }
+
+  let best = 5;
+  for (let r = 0; r < 5; r++) {
+    let missing = 0;
+    for (let c = 0; c < 5; c++) {
+      if (!isMarked(r, c)) missing++;
+    }
+    if (missing < best) best = missing;
+  }
+  for (let c = 0; c < 5; c++) {
+    let missing = 0;
+    for (let r = 0; r < 5; r++) {
+      if (!isMarked(r, c)) missing++;
+    }
+    if (missing < best) best = missing;
+  }
+  let diagMain = 0;
+  let diagAnti = 0;
+  for (let i = 0; i < 5; i++) {
+    if (!isMarked(i, i)) diagMain++;
+    if (!isMarked(i, 4 - i)) diagAnti++;
+  }
+  if (diagMain < best) best = diagMain;
+  if (diagAnti < best) best = diagAnti;
+  return best;
+}
+
+export function getProximityCounts(cards, drawnSet, mode = 'linha') {
+  let byOne = 0;
+  let byTwo = 0;
+  let winners = 0;
+  if (!Array.isArray(cards)) return { byOne, byTwo, winners };
+
+  for (const card of cards) {
+    const dist = getCardDistance(card, drawnSet, mode);
+    if (dist === 0) winners++;
+    else if (dist === 1) byOne++;
+    else if (dist === 2) byTwo++;
+  }
+  return { byOne, byTwo, winners };
+}
+
 export function checkCardWin(card, drawnSet, mode = 'linha') {
   const marked = (r, c) => {
     const val = card.grid[r][c];

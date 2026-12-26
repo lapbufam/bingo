@@ -229,8 +229,26 @@
 
         <form id="seed-form" class="flex flex-col gap-3" novalidate>
           <div class="flex flex-col gap-1.5">
+            <label for="input-room" class="text-xs font-bold uppercase tracking-wider text-theme-muted">
+              Código da sala <span class="font-medium normal-case">(opcional)</span>
+            </label>
+            <input
+              id="input-room"
+              name="sala"
+              type="text"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="6"
+              placeholder="Ex: AB12CD (vazio = offline)"
+              class="seed-input w-full h-11 px-4 rounded-xl text-sm font-bold tracking-widest uppercase outline-none"
+            />
+            <p id="room-status" class="hidden text-xs font-semibold text-theme-secondary" role="status"></p>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
             <label for="input-seed" class="text-xs font-bold uppercase tracking-wider text-theme-muted">
-              Seed da cartela
+              Seed ou nome da cartela
             </label>
             <input
               id="input-seed"
@@ -240,7 +258,7 @@
               autocapitalize="characters"
               spellcheck="false"
               maxlength="64"
-              placeholder="Ex: A7K2M9 ou mesa-1"
+              placeholder="Ex: MARIA ou A7K2M9"
               class="seed-input w-full h-12 px-4 rounded-xl text-base font-bold tracking-wide outline-none"
             />
             <p id="seed-error" class="hidden text-xs font-semibold text-red-400" role="alert">
@@ -249,6 +267,7 @@
           </div>
 
           <button
+            id="btn-submit-seed"
             type="submit"
             class="w-full h-12 rounded-xl bg-blue-700 hover:bg-blue-600 active:scale-[0.98] text-white font-extrabold text-sm tracking-wide transition cursor-pointer shadow-lg shadow-black/30 flex items-center justify-center gap-2"
           >
@@ -289,7 +308,10 @@
       <!-- Info da cartela -->
       <section class="surface-card rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
         <div class="min-w-0">
-          <p class="text-[11px] font-bold uppercase tracking-widest text-theme-muted">Seed</p>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-theme-muted flex items-center gap-2">
+            <span>Seed</span>
+            <span id="room-badge" class="hidden px-1.5 py-0.5 rounded bg-blue-600/20 text-blue-400 font-black tracking-wider"></span>
+          </p>
           <p id="seed-display" class="text-sm font-black tracking-wide text-theme-primary truncate"></p>
         </div>
         <div class="text-right shrink-0">
