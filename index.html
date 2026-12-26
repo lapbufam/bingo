@@ -483,7 +483,7 @@
       #btn-open-projector, #btn-open-board-drawer, #btn-close-board-drawer,
       #btn-close-cards, #btn-generate-cards, #btn-print-cards, #btn-clear-cards,
       #btn-close-reveal, #btn-confirm-cancel, #btn-confirm-ok,
-      button[data-spin-dir], button[data-ball-weight], button[data-presentation-mode],
+      button[data-spin-dir], button[data-ball-weight], button[data-baffle-shape], button[data-presentation-mode],
       button[data-tiebreak-mode], button[data-sound-mode], button[data-theme-mode], #btn-open-settings, #btn-close-settings, #btn-sound-master,
       #btn-tiebreak, #btn-tiebreak-draw, #btn-tiebreak-reveal-next {
         min-height: 44px;
@@ -971,6 +971,20 @@
                 </button>
               </div>
             </div>
+
+            <div class="flex items-center gap-2.5">
+              <span class="text-xs font-bold text-slate-300 shrink-0">Palhetas</span>
+              <div class="flex-1 flex items-center gap-1" role="group" aria-label="Formato das palhetas">
+                <button type="button" data-baffle-shape="reta" aria-pressed="false"
+                  class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                  Reta
+                </button>
+                <button type="button" data-baffle-shape="triangular" aria-pressed="true"
+                  class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
+                  Triangular
+                </button>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1164,6 +1178,7 @@
       spinSpeed: 1.0,
       spinDir: 1,
       ballWeight: 'normal',
+      baffleShape: 'triangular',
       presentationMode: 'direta',
       tiebreakMode: 'overlay',
       soundMode: 'so-giro',
@@ -1177,6 +1192,7 @@
     const STORAGE_KEY = 'bingo75_cards_v1';
     const VALID_WIN_MODES = ['linha', 'cheia'];
     const VALID_BALL_WEIGHTS = ['leves', 'normal', 'pesadas'];
+    const VALID_BAFFLE_SHAPES = ['reta', 'triangular'];
     const VALID_PRESENTATION_MODES = ['direta', 'letra-numero'];
     const VALID_TIEBREAK_MODES = ['overlay', 'globo'];
     const VALID_SOUND_MODES = ['so-giro', 'completo'];
@@ -1342,6 +1358,7 @@
         state.spinSpeed = Number.isFinite(parsedSpeed) ? Math.min(2.0, Math.max(0.5, Math.round(parsedSpeed * 10) / 10)) : 1.0;
         state.spinDir = parsed.spinDir === -1 ? -1 : 1;
         state.ballWeight = VALID_BALL_WEIGHTS.includes(parsed.ballWeight) ? parsed.ballWeight : 'normal';
+        state.baffleShape = VALID_BAFFLE_SHAPES.includes(parsed.baffleShape) ? parsed.baffleShape : 'triangular';
         state.presentationMode = VALID_PRESENTATION_MODES.includes(parsed.presentationMode) ? parsed.presentationMode : 'direta';
         state.tiebreakMode = VALID_TIEBREAK_MODES.includes(parsed.tiebreakMode) ? parsed.tiebreakMode : 'overlay';
         state.soundEnabled = parsed.soundEnabled !== false;
@@ -1362,6 +1379,7 @@
           spinSpeed: state.spinSpeed,
           spinDir: state.spinDir,
           ballWeight: state.ballWeight,
+          baffleShape: state.baffleShape,
           presentationMode: state.presentationMode,
           tiebreakMode: state.tiebreakMode,
           soundEnabled: state.soundEnabled,
@@ -1377,6 +1395,7 @@
       const winModeSelect = document.getElementById('select-win-mode');
       if (winModeSelect) winModeSelect.value = state.winMode;
       syncGlobeControlsUI();
+      syncBaffleShapeVisual();
       audio.setEnabled(state.soundEnabled);
       audio.setMode(state.soundMode);
       syncSoundUI();
@@ -2078,25 +2097,85 @@
     axle.rotation.z = Math.PI / 2;
     globeGroup.add(axle);
 
-    // 4 Pás/Aletas internas estreitas cromadas (mistura sem esconder as bolas)
+    // 4 Pás/Aletas internas estreitas cromadas (reta ou triangular em V aberto)
     const NUM_BAFFLES = 4;
     const BAFFLE_WIDTH = 3.0;
     const BAFFLE_DEPTH = 0.44;
     const BAFFLE_THICKNESS = 0.04;
-    const BAFFLE_RADIAL_POS = GLOBE_RADIUS - BAFFLE_DEPTH * 0.5 - 0.08;
+    const BAFFLE_OUTER_R = GLOBE_RADIUS - 0.08;
+    const BAFFLE_RADIAL_POS = BAFFLE_OUTER_R - BAFFLE_DEPTH * 0.5;
+    const TRI_BAFFLE_DEPTH = 0.52;
+    const TRI_BAFFLE_HALF_BASE = 0.34;
 
-    for (let i = 0; i < NUM_BAFFLES; i++) {
-      const angle = (i / NUM_BAFFLES) * Math.PI * 2;
-      const baffle = new THREE.Mesh(
-        new THREE.BoxGeometry(BAFFLE_WIDTH, BAFFLE_THICKNESS, BAFFLE_DEPTH),
-        brushedSteelMat
-      );
-      baffle.position.set(0, Math.sin(angle) * BAFFLE_RADIAL_POS, Math.cos(angle) * BAFFLE_RADIAL_POS);
-      baffle.rotation.x = -angle;
-      baffle.castShadow = true;
-      baffle.receiveShadow = true;
-      globeGroup.add(baffle);
+    function buildBaffleSegments(shape) {
+      const segs = [];
+      for (let i = 0; i < NUM_BAFFLES; i++) {
+        const angle = (i / NUM_BAFFLES) * Math.PI * 2;
+        const dy = Math.sin(angle);
+        const dz = Math.cos(angle);
+        const ny = Math.cos(angle);
+        const nz = -Math.sin(angle);
+
+        if (shape === 'triangular') {
+          const rTip = BAFFLE_OUTER_R - TRI_BAFFLE_DEPTH;
+          const tipY = rTip * dy;
+          const tipZ = rTip * dz;
+          for (const side of [-1, 1]) {
+            const baseY = BAFFLE_OUTER_R * dy + side * TRI_BAFFLE_HALF_BASE * ny;
+            const baseZ = BAFFLE_OUTER_R * dz + side * TRI_BAFFLE_HALF_BASE * nz;
+            const vecY = baseY - tipY;
+            const vecZ = baseZ - tipZ;
+            const len = Math.hypot(vecY, vecZ);
+            segs.push({
+              midY: (tipY + baseY) * 0.5,
+              midZ: (tipZ + baseZ) * 0.5,
+              dirY: vecY / len,
+              dirZ: vecZ / len,
+              halfLen: len * 0.5,
+            });
+          }
+        } else {
+          segs.push({
+            midY: dy * BAFFLE_RADIAL_POS,
+            midZ: dz * BAFFLE_RADIAL_POS,
+            dirY: dy,
+            dirZ: dz,
+            halfLen: BAFFLE_DEPTH * 0.5,
+          });
+        }
+      }
+      return segs;
     }
+
+    const BAFFLE_SEGMENTS = {
+      reta: buildBaffleSegments('reta'),
+      triangular: buildBaffleSegments('triangular'),
+    };
+
+    const baffleGroups = {
+      reta: new THREE.Group(),
+      triangular: new THREE.Group(),
+    };
+    for (const shape of VALID_BAFFLE_SHAPES) {
+      for (const seg of BAFFLE_SEGMENTS[shape]) {
+        const baffle = new THREE.Mesh(
+          new THREE.BoxGeometry(BAFFLE_WIDTH, BAFFLE_THICKNESS, seg.halfLen * 2),
+          brushedSteelMat
+        );
+        baffle.position.set(0, seg.midY, seg.midZ);
+        baffle.rotation.x = -Math.atan2(seg.dirY, seg.dirZ);
+        baffle.castShadow = true;
+        baffle.receiveShadow = true;
+        baffleGroups[shape].add(baffle);
+      }
+      globeGroup.add(baffleGroups[shape]);
+    }
+
+    function syncBaffleShapeVisual() {
+      baffleGroups.reta.visible = state.baffleShape !== 'triangular';
+      baffleGroups.triangular.visible = state.baffleShape === 'triangular';
+    }
+    syncBaffleShapeVisual();
 
     // Gaiola cromada estilo arame: 24 arames meridianos saindo dos colares polares
     const POLAR_CAP_RADIUS = 0.68;
@@ -2371,6 +2450,13 @@
         buildBallsOnce();
       }
       const maxR = GLOBE_RADIUS - BALL_RADIUS - 0.32;
+      const slotOrder = balls.map((_, i) => i);
+      for (let i = slotOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = slotOrder[i];
+        slotOrder[i] = slotOrder[j];
+        slotOrder[j] = tmp;
+      }
       balls.forEach((b, idx) => {
         b.inGlobe = true;
         b.onChute = false;
@@ -2381,9 +2467,10 @@
         b.trayShiftT = 1;
         b.mesh.visible = true;
 
-        const layer = Math.floor(idx / 15);
-        const angle = (idx % 15) * ((Math.PI * 2) / 15) + layer * 0.45;
-        const r = 0.45 + (idx % 3) * 0.48;
+        const slot = slotOrder[idx];
+        const layer = Math.floor(slot / 15);
+        const angle = (slot % 15) * ((Math.PI * 2) / 15) + layer * 0.45;
+        const r = 0.45 + (slot % 3) * 0.48;
         const y = -1.6 + layer * 0.48;
         b.localPos.set(
           Math.cos(angle) * Math.min(r, maxR * 0.7),
@@ -2703,48 +2790,57 @@
       }
 
       // 2. Solver iterativo de colisões (3 iterações para pilha pesada bem estável)
+      const activeBaffleSegs = BAFFLE_SEGMENTS[state.baffleShape] || BAFFLE_SEGMENTS.reta;
+      const rotCos = Math.cos(globeRotX);
+      const rotSin = Math.sin(globeRotX);
       for (let iter = 0; iter < 3; iter++) {
-        // 2a. Colisão com as 4 aletas móveis e a parede interna
+        // 2a. Colisão com as aletas móveis (reta ou triangular) e a parede interna
         for (let i = 0; i < activeBalls.length; i++) {
           const b = activeBalls[i];
           if (!b.inGlobe) continue;
 
-          for (let k = 0; k < NUM_BAFFLES; k++) {
-            // Pás são filhas de globeGroup (rotação +X): no mundo local do globo, angle = φ - globeRotX
-            const angle = (k / NUM_BAFFLES) * Math.PI * 2 - globeRotX;
-            const sinA = Math.sin(angle);
-            const cosA = Math.cos(angle);
+          if (Math.abs(b.localPos.x) <= PHYS_HALF_BAFFLE_W) {
+            for (let k = 0; k < activeBaffleSegs.length; k++) {
+              const seg = activeBaffleSegs[k];
+              // Pás são filhas de globeGroup (rotação +X): φ -> φ - globeRotX
+              const my = seg.midY * rotCos - seg.midZ * rotSin;
+              const mz = seg.midY * rotSin + seg.midZ * rotCos;
+              const dy = seg.dirY * rotCos - seg.dirZ * rotSin;
+              const dz = seg.dirY * rotSin + seg.dirZ * rotCos;
 
-            _vBaffleDir.set(0, sinA, cosA);
-            _vBaffleNormal.set(0, cosA, -sinA);
+              const proj = (b.localPos.y - my) * dy + (b.localPos.z - mz) * dz;
+              const clampedProj = Math.max(-seg.halfLen, Math.min(seg.halfLen, proj));
+              const diffY = b.localPos.y - (my + dy * clampedProj);
+              const diffZ = b.localPos.z - (mz + dz * clampedProj);
+              const distSq = diffY * diffY + diffZ * diffZ;
 
-            const radialProj = b.localPos.y * _vBaffleDir.y + b.localPos.z * _vBaffleDir.z;
-            if (Math.abs(b.localPos.x) <= PHYS_HALF_BAFFLE_W && radialProj >= PHYS_BAFFLE_INNER_R && radialProj <= PHYS_BAFFLE_OUTER_R) {
-              const perpDist = b.localPos.y * _vBaffleNormal.y + b.localPos.z * _vBaffleNormal.z;
-              if (Math.abs(perpDist) < PHYS_HALF_BAFFLE_T) {
-                const sign = perpDist >= 0 ? 1 : -1;
-                const push = PHYS_HALF_BAFFLE_T - Math.abs(perpDist);
+              if (distSq < PHYS_HALF_BAFFLE_T * PHYS_HALF_BAFFLE_T && distSq > 1e-10) {
+                const dist = Math.sqrt(distSq);
+                const nx = diffY / dist;
+                const nz = diffZ / dist;
+                const push = PHYS_HALF_BAFFLE_T - dist;
 
-                b.localPos.y += _vBaffleNormal.y * sign * push;
-                b.localPos.z += _vBaffleNormal.z * sign * push;
+                b.localPos.y += nx * push;
+                b.localPos.z += nz * push;
 
                 // ω efetiva limitada para levantar as bolas sem prendê-las por força centrífuga
                 _vWallVel.set(0, -effectiveWallOmega * b.localPos.z, effectiveWallOmega * b.localPos.y);
                 _vRelVel.copy(b.vel).sub(_vWallVel);
 
-                const vn = _vRelVel.y * (_vBaffleNormal.y * sign) + _vRelVel.z * (_vBaffleNormal.z * sign);
+                const vn = _vRelVel.y * nx + _vRelVel.z * nz;
                 if (vn < 0) {
                   const jn = -(1 + preset.restitutionWall) * vn;
-                  b.vel.y += _vBaffleNormal.y * sign * jn;
-                  b.vel.z += _vBaffleNormal.z * sign * jn;
+                  b.vel.y += nx * jn;
+                  b.vel.z += nz * jn;
 
-                  _vTangent.copy(_vRelVel).addScaledVector(_vBaffleNormal, -sign * vn);
+                  _vBaffleNormal.set(0, nx, nz);
+                  _vTangent.copy(_vRelVel).addScaledVector(_vBaffleNormal, -vn);
                   const vtLen = _vTangent.length();
                   if (vtLen > 0.001) {
                     _vTangent.divideScalar(vtLen);
                     const jt = Math.min(vtLen * 0.40, jn * preset.frictionWall);
                     b.vel.addScaledVector(_vTangent, -jt);
-                    _vCross.crossVectors(_vBaffleNormal, _vTangent).multiplyScalar(sign * jt * PHYS_INV_BALL_R * 0.85);
+                    _vCross.crossVectors(_vBaffleNormal, _vTangent).multiplyScalar(jt * PHYS_INV_BALL_R * 0.85);
                     b.angVel.add(_vCross);
                   }
                   if (iter === 0 && -vn > 1.5) audio.playBallClack(Math.min(1, -vn / 6.0));
@@ -3312,12 +3408,13 @@
         }
       });
 
+      const preSpinMs = state.drawn.length === 0 ? 2200 : 1350;
       state.hatchTimeout = setTimeout(() => {
         state.hatchTimeout = null;
         if (!state.isAnimating || activeChuteBall) return;
         targetAngularVel = state.spinDir * BASE_HATCH_SPEED * Math.min(1.3, state.spinSpeed);
         setHatchOpen(true);
-      }, 1350);
+      }, preSpinMs);
     }
 
     function onBallArrivedInTray(num) {
@@ -3957,12 +4054,13 @@
       renderTiebreakRound();
 
       clearTimeout(state.hatchTimeout);
+      const preSpinMs = state.drawn.length === 0 ? 2200 : 1350;
       state.hatchTimeout = setTimeout(() => {
         state.hatchTimeout = null;
         if (!state.isAnimating || activeChuteBall) return;
         targetAngularVel = state.spinDir * BASE_HATCH_SPEED * Math.min(1.3, state.spinSpeed);
         setHatchOpen(true);
-      }, 1350);
+      }, preSpinMs);
     }
 
     function onTiebreakDrawClicked() {
@@ -4228,6 +4326,7 @@
     const labelSpinSpeed = document.getElementById('label-spin-speed');
     const spinDirButtons = Array.from(document.querySelectorAll('button[data-spin-dir]'));
     const ballWeightButtons = Array.from(document.querySelectorAll('button[data-ball-weight]'));
+    const baffleShapeButtons = Array.from(document.querySelectorAll('button[data-baffle-shape]'));
     const presentationButtons = Array.from(document.querySelectorAll('button[data-presentation-mode]'));
     const tiebreakModeButtons = Array.from(document.querySelectorAll('button[data-tiebreak-mode]'));
     const soundModeButtons = Array.from(document.querySelectorAll('button[data-sound-mode]'));
@@ -4245,6 +4344,11 @@
       });
       ballWeightButtons.forEach(btn => {
         const active = btn.getAttribute('data-ball-weight') === state.ballWeight;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.className = active ? SEG_ACTIVE_CLS : SEG_IDLE_CLS;
+      });
+      baffleShapeButtons.forEach(btn => {
+        const active = btn.getAttribute('data-baffle-shape') === state.baffleShape;
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         btn.className = active ? SEG_ACTIVE_CLS : SEG_IDLE_CLS;
       });
@@ -4283,6 +4387,7 @@
         spinSpeed: state.spinSpeed,
         spinDir: state.spinDir,
         ballWeight: state.ballWeight,
+        baffleShape: state.baffleShape,
         presentationMode: state.presentationMode,
         tiebreakMode: state.tiebreakMode,
         soundEnabled: state.soundEnabled,
@@ -4316,6 +4421,17 @@
         const w = btn.getAttribute('data-ball-weight');
         if (!VALID_BALL_WEIGHTS.includes(w)) return;
         state.ballWeight = w;
+        syncGlobeControlsUI();
+        saveCards();
+        broadcastGlobeSettings();
+      });
+    });
+    baffleShapeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const shape = btn.getAttribute('data-baffle-shape');
+        if (!VALID_BAFFLE_SHAPES.includes(shape)) return;
+        state.baffleShape = shape;
+        syncBaffleShapeVisual();
         syncGlobeControlsUI();
         saveCards();
         broadcastGlobeSettings();
@@ -4680,6 +4796,7 @@
         spinSpeed: state.spinSpeed,
         spinDir: state.spinDir,
         ballWeight: state.ballWeight,
+        baffleShape: state.baffleShape,
         soundEnabled: state.soundEnabled,
         soundMode: state.soundMode,
         theme: state.theme,

@@ -380,7 +380,63 @@ const NUM_BAFFLES = 4;
 const BAFFLE_WIDTH = 3.0;
 const BAFFLE_DEPTH = 0.44;
 const BAFFLE_THICKNESS = 0.04;
-const BAFFLE_RADIAL_POS = GLOBE_RADIUS - BAFFLE_DEPTH * 0.5 - 0.08;
+const BAFFLE_OUTER_R = GLOBE_RADIUS - 0.08;
+const BAFFLE_RADIAL_POS = BAFFLE_OUTER_R - BAFFLE_DEPTH * 0.5;
+const TRI_BAFFLE_DEPTH = 0.52;
+const TRI_BAFFLE_HALF_BASE = 0.34;
+
+function buildBaffleSegments(shape) {
+  const segs = [];
+  for (let i = 0; i < NUM_BAFFLES; i++) {
+    const angle = (i / NUM_BAFFLES) * Math.PI * 2;
+    const dy = Math.sin(angle);
+    const dz = Math.cos(angle);
+    const ny = Math.cos(angle);
+    const nz = -Math.sin(angle);
+
+    if (shape === 'triangular') {
+      const rTip = BAFFLE_OUTER_R - TRI_BAFFLE_DEPTH;
+      const tipY = rTip * dy;
+      const tipZ = rTip * dz;
+      for (const side of [-1, 1]) {
+        const baseY = BAFFLE_OUTER_R * dy + side * TRI_BAFFLE_HALF_BASE * ny;
+        const baseZ = BAFFLE_OUTER_R * dz + side * TRI_BAFFLE_HALF_BASE * nz;
+        const vecY = baseY - tipY;
+        const vecZ = baseZ - tipZ;
+        const len = Math.hypot(vecY, vecZ);
+        segs.push({
+          midY: (tipY + baseY) * 0.5,
+          midZ: (tipZ + baseZ) * 0.5,
+          dirY: vecY / len,
+          dirZ: vecZ / len,
+          halfLen: len * 0.5,
+        });
+      }
+    } else {
+      segs.push({
+        midY: dy * BAFFLE_RADIAL_POS,
+        midZ: dz * BAFFLE_RADIAL_POS,
+        dirY: dy,
+        dirZ: dz,
+        halfLen: BAFFLE_DEPTH * 0.5,
+      });
+    }
+  }
+  return segs;
+}
+
+const BAFFLE_SEGMENTS = {
+  reta: buildBaffleSegments('reta'),
+  triangular: buildBaffleSegments('triangular'),
+};
+
+const baffleGroups = { reta: null, triangular: null };
+
+function syncBaffleShapeVisual() {
+  if (!baffleGroups.reta || !baffleGroups.triangular) return;
+  baffleGroups.reta.visible = globeSettings.baffleShape !== 'triangular';
+  baffleGroups.triangular.visible = globeSettings.baffleShape === 'triangular';
+}
 const HATCH_LOCAL_POS = new THREE.Vector3(0, -GLOBE_RADIUS + 0.05, 0.42);
 
 const VALID_BALL_WEIGHTS = ['leves', 'normal', 'pesadas'];
@@ -427,11 +483,13 @@ const BASE_SPIN_SPEED = 2.4;
 const BASE_DRAW_SPEED = 2.6;
 const BASE_HATCH_SPEED = 1.15;
 
+const VALID_BAFFLE_SHAPES = ['reta', 'triangular'];
 const VALID_TIEBREAK_MODES = ['overlay', 'globo'];
 const globeSettings = {
   spinSpeed: 1.0,
   spinDir: 1,
   ballWeight: 'normal',
+  baffleShape: 'triangular',
   tiebreakMode: 'overlay',
 };
 let spinPhase = 'idle'; // 'idle' | 'free' | 'draw' | 'hatch'
@@ -810,18 +868,23 @@ function initScene() {
   axle.rotation.z = Math.PI / 2;
   globeGroup.add(axle);
 
-  for (let i = 0; i < NUM_BAFFLES; i++) {
-    const angle = (i / NUM_BAFFLES) * Math.PI * 2;
-    const baffle = new THREE.Mesh(
-      new THREE.BoxGeometry(BAFFLE_WIDTH, BAFFLE_THICKNESS, BAFFLE_DEPTH),
-      brushedSteelMat
-    );
-    baffle.position.set(0, Math.sin(angle) * BAFFLE_RADIAL_POS, Math.cos(angle) * BAFFLE_RADIAL_POS);
-    baffle.rotation.x = -angle;
-    baffle.castShadow = true;
-    baffle.receiveShadow = true;
-    globeGroup.add(baffle);
+  baffleGroups.reta = new THREE.Group();
+  baffleGroups.triangular = new THREE.Group();
+  for (const shape of VALID_BAFFLE_SHAPES) {
+    for (const seg of BAFFLE_SEGMENTS[shape]) {
+      const baffle = new THREE.Mesh(
+        new THREE.BoxGeometry(BAFFLE_WIDTH, BAFFLE_THICKNESS, seg.halfLen * 2),
+        brushedSteelMat
+      );
+      baffle.position.set(0, seg.midY, seg.midZ);
+      baffle.rotation.x = -Math.atan2(seg.dirY, seg.dirZ);
+      baffle.castShadow = true;
+      baffle.receiveShadow = true;
+      baffleGroups[shape].add(baffle);
+    }
+    globeGroup.add(baffleGroups[shape]);
   }
+  syncBaffleShapeVisual();
 
   const POLAR_CAP_RADIUS = 0.68;
   const POLAR_ANGLE = Math.asin(POLAR_CAP_RADIUS / GLOBE_RADIUS);
@@ -927,8 +990,16 @@ function initScene() {
   // 75 bolinhas com textura
   const sharedBallGeo = new THREE.SphereGeometry(BALL_RADIUS, 24, 24);
   const maxR = GLOBE_RADIUS - BALL_RADIUS - 0.32;
+  const slotOrder = Array.from({ length: 75 }, (_, i) => i);
+  for (let i = slotOrder.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = slotOrder[i];
+    slotOrder[i] = slotOrder[j];
+    slotOrder[j] = tmp;
+  }
   for (let idx = 0; idx < 75; idx++) {
     const num = idx + 1;
+    const slot = slotOrder[idx];
     const tex = createBallTexture(num);
     const mat = new THREE.MeshPhysicalMaterial({
       map: tex,
@@ -942,9 +1013,9 @@ function initScene() {
     mesh.receiveShadow = true;
     scene.add(mesh);
 
-    const layer = Math.floor(idx / 15);
-    const angle = (idx % 15) * ((Math.PI * 2) / 15) + layer * 0.45;
-    const r = 0.45 + (idx % 3) * 0.48;
+    const layer = Math.floor(slot / 15);
+    const angle = (slot % 15) * ((Math.PI * 2) / 15) + layer * 0.45;
+    const r = 0.45 + (slot % 3) * 0.48;
     const y = -1.6 + layer * 0.48;
     const localPos = new THREE.Vector3(
       Math.cos(angle) * Math.min(r, maxR * 0.7),
@@ -1127,6 +1198,10 @@ function applyProjectorState(state) {
   if (VALID_BALL_WEIGHTS.includes(state.ballWeight)) {
     globeSettings.ballWeight = state.ballWeight;
   }
+  if (VALID_BAFFLE_SHAPES.includes(state.baffleShape)) {
+    globeSettings.baffleShape = state.baffleShape;
+    syncBaffleShapeVisual();
+  }
   if (VALID_TIEBREAK_MODES.includes(state.tiebreakMode)) {
     globeSettings.tiebreakMode = state.tiebreakMode;
   }
@@ -1214,47 +1289,56 @@ function stepSinglePhysicsSubstep(subDt, activeBalls) {
   }
 
   // 2. Solver iterativo de colisões (3 iterações para pilha pesada bem estável)
+  const activeBaffleSegs = BAFFLE_SEGMENTS[globeSettings.baffleShape] || BAFFLE_SEGMENTS.reta;
+  const rotCos = Math.cos(globeRotX);
+  const rotSin = Math.sin(globeRotX);
   for (let iter = 0; iter < 3; iter++) {
-    // 2a. Colisão com as 4 aletas móveis e a parede interna
+    // 2a. Colisão com as aletas móveis (reta ou triangular) e a parede interna
     for (let i = 0; i < activeBalls.length; i++) {
       const b = activeBalls[i];
       if (!b.inGlobe) continue;
 
-      for (let k = 0; k < NUM_BAFFLES; k++) {
-        // Pás são filhas de globeGroup (rotação +X): no mundo local do globo, angle = φ - globeRotX
-        const angle = (k / NUM_BAFFLES) * Math.PI * 2 - globeRotX;
-        const sinA = Math.sin(angle);
-        const cosA = Math.cos(angle);
+      if (Math.abs(b.localPos.x) <= PHYS_HALF_BAFFLE_W) {
+        for (let k = 0; k < activeBaffleSegs.length; k++) {
+          const seg = activeBaffleSegs[k];
+          // Pás são filhas de globeGroup (rotação +X): φ -> φ - globeRotX
+          const my = seg.midY * rotCos - seg.midZ * rotSin;
+          const mz = seg.midY * rotSin + seg.midZ * rotCos;
+          const dy = seg.dirY * rotCos - seg.dirZ * rotSin;
+          const dz = seg.dirY * rotSin + seg.dirZ * rotCos;
 
-        _vBaffleDir.set(0, sinA, cosA);
-        _vBaffleNormal.set(0, cosA, -sinA);
+          const proj = (b.localPos.y - my) * dy + (b.localPos.z - mz) * dz;
+          const clampedProj = Math.max(-seg.halfLen, Math.min(seg.halfLen, proj));
+          const diffY = b.localPos.y - (my + dy * clampedProj);
+          const diffZ = b.localPos.z - (mz + dz * clampedProj);
+          const distSq = diffY * diffY + diffZ * diffZ;
 
-        const radialProj = b.localPos.y * _vBaffleDir.y + b.localPos.z * _vBaffleDir.z;
-        if (Math.abs(b.localPos.x) <= PHYS_HALF_BAFFLE_W && radialProj >= PHYS_BAFFLE_INNER_R && radialProj <= PHYS_BAFFLE_OUTER_R) {
-          const perpDist = b.localPos.y * _vBaffleNormal.y + b.localPos.z * _vBaffleNormal.z;
-          if (Math.abs(perpDist) < PHYS_HALF_BAFFLE_T) {
-            const sign = perpDist >= 0 ? 1 : -1;
-            const push = PHYS_HALF_BAFFLE_T - Math.abs(perpDist);
+          if (distSq < PHYS_HALF_BAFFLE_T * PHYS_HALF_BAFFLE_T && distSq > 1e-10) {
+            const dist = Math.sqrt(distSq);
+            const nx = diffY / dist;
+            const nz = diffZ / dist;
+            const push = PHYS_HALF_BAFFLE_T - dist;
 
-            b.localPos.y += _vBaffleNormal.y * sign * push;
-            b.localPos.z += _vBaffleNormal.z * sign * push;
+            b.localPos.y += nx * push;
+            b.localPos.z += nz * push;
 
             _vWallVel.set(0, -effectiveWallOmega * b.localPos.z, effectiveWallOmega * b.localPos.y);
             _vRelVel.copy(b.vel).sub(_vWallVel);
 
-            const vn = _vRelVel.y * (_vBaffleNormal.y * sign) + _vRelVel.z * (_vBaffleNormal.z * sign);
+            const vn = _vRelVel.y * nx + _vRelVel.z * nz;
             if (vn < 0) {
               const jn = -(1 + preset.restitutionWall) * vn;
-              b.vel.y += _vBaffleNormal.y * sign * jn;
-              b.vel.z += _vBaffleNormal.z * sign * jn;
+              b.vel.y += nx * jn;
+              b.vel.z += nz * jn;
 
-              _vTangent.copy(_vRelVel).addScaledVector(_vBaffleNormal, -sign * vn);
+              _vBaffleNormal.set(0, nx, nz);
+              _vTangent.copy(_vRelVel).addScaledVector(_vBaffleNormal, -vn);
               const vtLen = _vTangent.length();
               if (vtLen > 0.001) {
                 _vTangent.divideScalar(vtLen);
                 const jt = Math.min(vtLen * 0.40, jn * preset.frictionWall);
                 b.vel.addScaledVector(_vTangent, -jt);
-                _vCross.crossVectors(_vBaffleNormal, _vTangent).multiplyScalar(sign * jt * PHYS_INV_BALL_R * 0.85);
+                _vCross.crossVectors(_vBaffleNormal, _vTangent).multiplyScalar(jt * PHYS_INV_BALL_R * 0.85);
                 b.angVel.add(_vCross);
               }
             }
@@ -1553,6 +1637,10 @@ syncBus.onMessage((message) => {
       }
       if (VALID_BALL_WEIGHTS.includes(message.ballWeight)) {
         globeSettings.ballWeight = message.ballWeight;
+      }
+      if (VALID_BAFFLE_SHAPES.includes(message.baffleShape)) {
+        globeSettings.baffleShape = message.baffleShape;
+        syncBaffleShapeVisual();
       }
       if (VALID_TIEBREAK_MODES.includes(message.tiebreakMode)) {
         globeSettings.tiebreakMode = message.tiebreakMode;
