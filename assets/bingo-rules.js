@@ -14,7 +14,7 @@ export const WOOD_INK = '#3b2310';
 
 export const VALID_WIN_MODES = ['linha', 'cheia'];
 export const VALID_BALL_WEIGHTS = ['leves', 'normal', 'pesadas'];
-export const VALID_BAFFLE_SHAPES = ['reta', 'triangular'];
+export const VALID_BAFFLE_SHAPES = ['reta', 'obliqua', 'escalonada', 'triangular'];
 export const VALID_PRESENTATION_MODES = ['direta', 'letra-numero'];
 export const VALID_TIEBREAK_MODES = ['overlay', 'globo'];
 export const VALID_SOUND_MODES = ['so-giro', 'completo'];
@@ -144,11 +144,18 @@ export function sanitizeDrawn(raw) {
   return drawn;
 }
 
+export const DEFAULT_SPIN_TURNS = 2;
+export const MIN_SPIN_TURNS = 1;
+export const MAX_SPIN_TURNS = 10;
+
 export function sanitizeGlobeSettings(raw) {
   const out = {};
   if (!raw || typeof raw !== 'object') return out;
   if (typeof raw.spinSpeed === 'number' && Number.isFinite(raw.spinSpeed)) {
     out.spinSpeed = Math.min(2.0, Math.max(0.5, Math.round(raw.spinSpeed * 10) / 10));
+  }
+  if (Number.isInteger(raw.spinTurns)) {
+    out.spinTurns = Math.min(MAX_SPIN_TURNS, Math.max(MIN_SPIN_TURNS, raw.spinTurns));
   }
   if (raw.spinDir === -1 || raw.spinDir === 1) {
     out.spinDir = raw.spinDir;

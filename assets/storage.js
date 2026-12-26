@@ -4,12 +4,31 @@ import {
   VALID_WIN_MODES,
   VALID_PRESENTATION_MODES,
   VALID_SOUND_MODES,
+  DEFAULT_SPIN_TURNS,
   sanitizeCard,
   sanitizeDrawn,
   sanitizeGlobeSettings,
 } from './bingo-rules.js';
 
 export const STORAGE_KEY = 'bingo75_cards_v1';
+export const TUTORIAL_STORAGE_KEY = 'bingo75_tutorial_dismissed_v1';
+
+export function loadTutorialDismissed(storageKey = TUTORIAL_STORAGE_KEY) {
+  try {
+    return localStorage.getItem(storageKey) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveTutorialDismissed(dismissed, storageKey = TUTORIAL_STORAGE_KEY) {
+  try {
+    if (dismissed) localStorage.setItem(storageKey, '1');
+    else localStorage.removeItem(storageKey);
+  } catch (e) {
+    console.warn('Erro ao salvar preferência do tutorial:', e);
+  }
+}
 
 export function loadSavedState(state, storageKey = STORAGE_KEY) {
   try {
@@ -55,6 +74,7 @@ export function loadSavedState(state, storageKey = STORAGE_KEY) {
     state.drawnSet = new Set(state.drawn);
     state.winMode = VALID_WIN_MODES.includes(parsed.winMode) ? parsed.winMode : 'linha';
     state.spinSpeed = globeSettings.spinSpeed ?? 1.0;
+    state.spinTurns = globeSettings.spinTurns ?? DEFAULT_SPIN_TURNS;
     state.spinDir = globeSettings.spinDir ?? 1;
     state.ballWeight = globeSettings.ballWeight ?? 'normal';
     state.baffleShape = globeSettings.baffleShape ?? 'triangular';
@@ -76,6 +96,7 @@ export function saveState(state, storageKey = STORAGE_KEY) {
       drawn: state.drawn,
       winMode: state.winMode,
       spinSpeed: state.spinSpeed,
+      spinTurns: state.spinTurns,
       spinDir: state.spinDir,
       ballWeight: state.ballWeight,
       baffleShape: state.baffleShape,

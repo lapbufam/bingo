@@ -165,7 +165,8 @@ export function createTiebreakController({
     if (ui.btnTiebreakDraw) {
       ui.btnTiebreakDraw.classList.toggle('hidden', complete);
       ui.btnTiebreakDraw.disabled = tiebreak.capturing || complete;
-      ui.btnTiebreakDraw.textContent = tiebreak.capturing
+      const drawLabel = document.getElementById('btn-tiebreak-draw-text') || ui.btnTiebreakDraw;
+      drawLabel.textContent = tiebreak.capturing
         ? 'Sorteando no globo...'
         : `Sortear ${tiebreak.stones.length + 1}ª pedra`;
     }
@@ -391,7 +392,8 @@ export function createTiebreakController({
     if (ui.btnTiebreakRevealNext) {
       ui.btnTiebreakRevealNext.classList.toggle('hidden', crowned);
       ui.btnTiebreakRevealNext.disabled = crowned;
-      ui.btnTiebreakRevealNext.textContent = `Revelar ${tiebreak.revealedCount + 1}ª pedra`;
+      const nextLabel = document.getElementById('btn-tiebreak-reveal-next-text') || ui.btnTiebreakRevealNext;
+      nextLabel.textContent = `Revelar ${tiebreak.revealedCount + 1}ª pedra`;
     }
   }
 

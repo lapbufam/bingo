@@ -354,7 +354,14 @@ createProjectorSubscriber({
 // =========================================================================
 function updateFullscreenLabel() {
   if (!ui.btnFullscreen) return;
-  ui.btnFullscreen.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia';
+  const isFull = !!document.fullscreenElement;
+  const textEl = document.getElementById('btn-projector-fullscreen-text');
+  const enterIcon = document.getElementById('icon-proj-fs-enter');
+  const exitIcon = document.getElementById('icon-proj-fs-exit');
+  if (textEl) textEl.textContent = isFull ? 'Sair da tela cheia' : 'Tela cheia';
+  else ui.btnFullscreen.textContent = isFull ? 'Sair da tela cheia' : 'Tela cheia';
+  if (enterIcon) enterIcon.classList.toggle('hidden', isFull);
+  if (exitIcon) exitIcon.classList.toggle('hidden', !isFull);
 }
 
 async function toggleFullscreen() {

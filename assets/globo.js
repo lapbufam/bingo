@@ -28,8 +28,6 @@ const BAFFLE_DEPTH = 0.44;
 const BAFFLE_THICKNESS = 0.04;
 const BAFFLE_OUTER_R = GLOBE_RADIUS - 0.08;
 const BAFFLE_RADIAL_POS = BAFFLE_OUTER_R - BAFFLE_DEPTH * 0.5;
-const TRI_BAFFLE_DEPTH = 0.52;
-const TRI_BAFFLE_HALF_BASE = 0.34;
 const HATCH_LOCAL_POS = new THREE.Vector3(0, -GLOBE_RADIUS + 0.05, 0.42);
 const HATCH_OPEN_RADIUS = 0.58;
 
@@ -48,50 +46,175 @@ const PHYS_GRID_EXTENT = GLOBE_RADIUS + 0.1;
 const PHYS_GRID_DIM = Math.ceil((PHYS_GRID_EXTENT * 2) / PHYS_CELL_SIZE);
 const PHYS_GRID_CELL_COUNT = PHYS_GRID_DIM * PHYS_GRID_DIM * PHYS_GRID_DIM;
 
+const TRI_DEPTH_Z = 0.90;
+const TRI_HALF_DEPTH_Z = TRI_DEPTH_Z * 0.5;
+const TRI_OUTER_R = Math.sqrt(Math.max(0.1, (GLOBE_RADIUS - 0.12) ** 2 - TRI_HALF_DEPTH_Z ** 2));
+const TRI_V_HALF_ANGLE = (28 * Math.PI) / 180;
+const TRI_V_TIP_R = 1.48;
+const TRI_SIDE_ANGLES_DEG = [30, -30, 150, -150];
+const TRI_SIDE_FIN_LEN = 0.48;
+
+function makeOrientedPlate({ cx = 0, radialAngle, depth = BAFFLE_DEPTH, width = BAFFLE_WIDTH, yawDeg = 0, radialPos = null }) {
+  const yaw = (yawDeg * Math.PI) / 180;
+  const sinA = Math.sin(radialAngle);
+  const cosA = Math.cos(radialAngle);
+  const rPos = radialPos != null ? radialPos : (BAFFLE_OUTER_R - depth * 0.5);
+  const cy = sinA * rPos;
+  const cz = cosA * rPos;
+  // Base ortonormal (u = largura axial inclinada, v = radial, n = normal da face)
+  const vx = 0;
+  const vy = sinA;
+  const vz = cosA;
+  const n0y = cosA;
+  const n0z = -sinA;
+  const cosY = Math.cos(yaw);
+  const sinY = Math.sin(yaw);
+  const ux = cosY;
+  const uy = sinY * n0y;
+  const uz = sinY * n0z;
+  const nx = -sinY;
+  const ny = cosY * n0y;
+  const nz = cosY * n0z;
+  return {
+    plane: '3d',
+    cx, cy, cz,
+    halfW: width * 0.5,
+    halfD: depth * 0.5,
+    ux, uy, uz,
+    vx, vy, vz,
+    nx, ny, nz,
+  };
+}
+
 function buildBaffleSegments(shape) {
   const segs = [];
+  if (shape === 'obliqua') {
+    // Proposta 1: 4 pás oblíquas alternadas (±28°) -> transporte axial em "∞"
+    for (let i = 0; i < NUM_BAFFLES; i++) {
+      const radialAngle = (i / NUM_BAFFLES) * Math.PI * 2;
+      const yawDeg = i % 2 === 0 ? 28 : -28;
+      segs.push(makeOrientedPlate({
+        cx: 0,
+        radialAngle,
+        width: 2.55,
+        depth: 0.48,
+        yawDeg,
+      }));
+    }
+    return segs;
+  }
+
+  if (shape === 'escalonada') {
+    // Proposta 2: 8 aletas curtas assimétricas espalhadas em X, ângulos e alturas
+    const flights = [
+      { cx: -1.05, deg: 0, width: 1.05, depth: 0.54, yawDeg: 14 },
+      { cx: 0.35, deg: 45, width: 1.15, depth: 0.42, yawDeg: -16 },
+      { cx: 1.05, deg: 90, width: 1.00, depth: 0.56, yawDeg: -12 },
+      { cx: -0.40, deg: 135, width: 1.15, depth: 0.44, yawDeg: 18 },
+      { cx: -1.00, deg: 180, width: 1.10, depth: 0.50, yawDeg: -15 },
+      { cx: 0.50, deg: 225, width: 1.05, depth: 0.46, yawDeg: 16 },
+      { cx: 1.00, deg: 270, width: 1.05, depth: 0.58, yawDeg: 12 },
+      { cx: -0.25, deg: 315, width: 1.15, depth: 0.40, yawDeg: -18 },
+    ];
+    for (const f of flights) {
+      const radialAngle = (f.deg * Math.PI) / 180;
+      const maxOuterR = Math.sqrt(Math.max(0.25, (GLOBE_RADIUS - 0.14) ** 2 - f.cx * f.cx));
+      const safeDepth = Math.min(f.depth, maxOuterR * 0.42);
+      const radialPos = maxOuterR - safeDepth * 0.5;
+      segs.push(makeOrientedPlate({
+        cx: f.cx,
+        radialAngle,
+        width: f.width,
+        depth: safeDepth,
+        yawDeg: f.yawDeg,
+        radialPos,
+      }));
+    }
+    return segs;
+  }
+
+  if (shape === 'triangular') {
+    // Orientação frontal (plano XY, profundidade ao longo de Z):
+    // 2 pás em V largas nos polos (+Y / -Y) apontando para o centro
+    // + 4 aletas radiais curtas nas laterais (±30° da horizontal).
+    for (const pole of [1, -1]) {
+      const tipX = 0;
+      const tipY = pole * TRI_V_TIP_R;
+      for (const side of [-1, 1]) {
+        const baseX = side * Math.sin(TRI_V_HALF_ANGLE) * TRI_OUTER_R;
+        const baseY = pole * Math.cos(TRI_V_HALF_ANGLE) * TRI_OUTER_R;
+        const vecX = baseX - tipX;
+        const vecY = baseY - tipY;
+        const len = Math.hypot(vecX, vecY);
+        segs.push({
+          plane: 'xy',
+          midX: (tipX + baseX) * 0.5,
+          midY: (tipY + baseY) * 0.5,
+          dirX: vecX / len,
+          dirY: vecY / len,
+          halfLen: len * 0.5,
+          halfDepthZ: TRI_HALF_DEPTH_Z,
+        });
+      }
+    }
+    for (const deg of TRI_SIDE_ANGLES_DEG) {
+      const rad = (deg * Math.PI) / 180;
+      const dx = Math.cos(rad);
+      const dy = Math.sin(rad);
+      const midR = TRI_OUTER_R - TRI_SIDE_FIN_LEN * 0.5;
+      segs.push({
+        plane: 'xy',
+        midX: dx * midR,
+        midY: dy * midR,
+        dirX: dx,
+        dirY: dy,
+        halfLen: TRI_SIDE_FIN_LEN * 0.5,
+        halfDepthZ: TRI_HALF_DEPTH_Z,
+      });
+    }
+    return segs;
+  }
+
   for (let i = 0; i < NUM_BAFFLES; i++) {
     const angle = (i / NUM_BAFFLES) * Math.PI * 2;
     const dy = Math.sin(angle);
     const dz = Math.cos(angle);
-    const ny = Math.cos(angle);
-    const nz = -Math.sin(angle);
-
-    if (shape === 'triangular') {
-      const rTip = BAFFLE_OUTER_R - TRI_BAFFLE_DEPTH;
-      const tipY = rTip * dy;
-      const tipZ = rTip * dz;
-      for (const side of [-1, 1]) {
-        const baseY = BAFFLE_OUTER_R * dy + side * TRI_BAFFLE_HALF_BASE * ny;
-        const baseZ = BAFFLE_OUTER_R * dz + side * TRI_BAFFLE_HALF_BASE * nz;
-        const vecY = baseY - tipY;
-        const vecZ = baseZ - tipZ;
-        const len = Math.hypot(vecY, vecZ);
-        segs.push({
-          midY: (tipY + baseY) * 0.5,
-          midZ: (tipZ + baseZ) * 0.5,
-          dirY: vecY / len,
-          dirZ: vecZ / len,
-          halfLen: len * 0.5,
-        });
-      }
-    } else {
-      segs.push({
-        midY: dy * BAFFLE_RADIAL_POS,
-        midZ: dz * BAFFLE_RADIAL_POS,
-        dirY: dy,
-        dirZ: dz,
-        halfLen: BAFFLE_DEPTH * 0.5,
-      });
-    }
+    segs.push({
+      plane: 'yz',
+      midY: dy * BAFFLE_RADIAL_POS,
+      midZ: dz * BAFFLE_RADIAL_POS,
+      dirY: dy,
+      dirZ: dz,
+      halfLen: BAFFLE_DEPTH * 0.5,
+    });
   }
   return segs;
 }
 
 const BAFFLE_SEGMENTS = {
   reta: buildBaffleSegments('reta'),
+  obliqua: buildBaffleSegments('obliqua'),
+  escalonada: buildBaffleSegments('escalonada'),
   triangular: buildBaffleSegments('triangular'),
 };
+
+// Proposta 3: pinos misturadores assimétricos inclinados em X, Y e Z para quebrar
+// camadas lineares/circulares e gerar mistura axial (X) real dentro do globo.
+const MIXING_PIN_RADIUS = 0.038;
+const MIXING_PIN_CONTACT_DIST = BALL_RADIUS + MIXING_PIN_RADIUS;
+const MIXING_PIN_CONTACT_DIST_SQ = MIXING_PIN_CONTACT_DIST * MIXING_PIN_CONTACT_DIST;
+const MIXING_PINS = [
+  { ax: -1.05, ay: 0.82, az: 0.78, bx: -0.24, by: 1.08, bz: -0.68 },
+  { ax: 1.05, ay: -0.82, az: -0.78, bx: 0.24, by: -1.08, bz: 0.68 },
+  { ax: -1.18, ay: -0.58, az: -0.62, bx: -0.45, by: 0.12, bz: 0.95 },
+  { ax: 1.18, ay: 0.58, az: 0.62, bx: 0.45, by: -0.12, bz: -0.95 },
+].map((p) => {
+  const dx = p.bx - p.ax;
+  const dy = p.by - p.ay;
+  const dz = p.bz - p.az;
+  const lenSq = dx * dx + dy * dy + dz * dz;
+  return { ...p, dx, dy, dz, lenSq, len: Math.sqrt(lenSq) };
+});
 
 export function getTraySlotX(slotIndex) {
   return (slotIndex - (TRAY_CAPACITY - 1) / 2) * TRAY_SLOT_SPACING;
@@ -212,6 +335,8 @@ export function createGloboStage({
   };
 
   let spinPhase = 'idle'; // 'idle' | 'free' | 'draw' | 'hatch'
+  let freeSpinRemaining = null;
+  let freeSpinCompletedPending = false;
   let globeAngularVel = BASE_IDLE_SPEED;
   let targetAngularVel = BASE_IDLE_SPEED;
   let hatchOpen = false;
@@ -235,7 +360,7 @@ export function createGloboStage({
   let chuteCurve = null;
   let bokehGroup = null;
   let partyLights = [];
-  const baffleGroups = { reta: null, triangular: null };
+  const baffleGroups = { reta: null, obliqua: null, escalonada: null, triangular: null };
   const confettiParticles = [];
   let confettiGeo = null;
   let confettiMats = [];
@@ -284,9 +409,9 @@ export function createGloboStage({
   }
 
   function syncBaffleShapeVisual() {
-    if (!baffleGroups.reta || !baffleGroups.triangular) return;
-    baffleGroups.reta.visible = settings.baffleShape !== 'triangular';
-    baffleGroups.triangular.visible = settings.baffleShape === 'triangular';
+    for (const shape of VALID_BAFFLE_SHAPES) {
+      if (baffleGroups[shape]) baffleGroups[shape].visible = settings.baffleShape === shape;
+    }
   }
 
   function getCurrentWeightPreset() {
@@ -304,8 +429,15 @@ export function createGloboStage({
     else targetAngularVel = getSpinVelFor(BASE_IDLE_SPEED);
   }
 
-  function setSpinPhase(phase, { impulse = false, impulseScale = 1 } = {}) {
+  function setSpinPhase(phase, { impulse = false, impulseScale = 1, turns = null } = {}) {
     spinPhase = phase;
+    if (phase === 'free' && typeof turns === 'number' && Number.isFinite(turns) && turns > 0) {
+      freeSpinRemaining = turns * Math.PI * 2;
+      freeSpinCompletedPending = false;
+    } else if (phase !== 'free') {
+      freeSpinRemaining = null;
+      freeSpinCompletedPending = false;
+    }
     applySpinTargetFromPhase();
     if (impulse && threeReady) {
       const preset = getCurrentWeightPreset();
@@ -856,8 +988,18 @@ export function createGloboStage({
 
     const inertiaRate = Math.abs(targetAngularVel) > Math.abs(globeAngularVel) ? 2.1 : 0.95;
     globeAngularVel += (targetAngularVel - globeAngularVel) * Math.min(1, subDt * inertiaRate);
-    globeGroup.rotation.x += globeAngularVel * subDt;
-    crankGroup.rotation.x += globeAngularVel * subDt;
+    const angleDelta = globeAngularVel * subDt;
+    globeGroup.rotation.x += angleDelta;
+    crankGroup.rotation.x += angleDelta;
+    if (spinPhase === 'free' && freeSpinRemaining !== null) {
+      freeSpinRemaining -= Math.abs(angleDelta);
+      if (freeSpinRemaining <= 0) {
+        freeSpinRemaining = null;
+        spinPhase = 'idle';
+        applySpinTargetFromPhase();
+        freeSpinCompletedPending = true;
+      }
+    }
 
     const targetHatchAngle = hatchOpen ? 1.38 : 0;
     hatchAngle += (targetHatchAngle - hatchAngle) * Math.min(1, subDt * 12);
@@ -880,7 +1022,7 @@ export function createGloboStage({
           const release = preset.tumbleImpulse * (0.55 + Math.min(1.0, b.localPos.y / PHYS_INNER_R));
           b.vel.y -= release * 1.45 * subDt;
           b.vel.z -= (b.localPos.z / rYZ) * release * 1.15 * subDt;
-          b.vel.x += Math.sin(b.number * 2.17 + globeRotX * 3.1) * release * 0.9 * subDt;
+          b.vel.x += Math.sin(b.number * 2.17 + globeRotX * 3.1) * release * 1.35 * subDt;
         }
       }
 
@@ -920,13 +1062,183 @@ export function createGloboStage({
     const activeBaffleSegs = BAFFLE_SEGMENTS[settings.baffleShape] || BAFFLE_SEGMENTS.reta;
     const rotCos = Math.cos(globeRotX);
     const rotSin = Math.sin(globeRotX);
+    const isTriXY = settings.baffleShape === 'triangular';
+    const isPlate3D = settings.baffleShape === 'obliqua' || settings.baffleShape === 'escalonada';
 
     for (let iter = 0; iter < 3; iter++) {
       for (let i = 0; i < activeBalls.length; i++) {
         const b = activeBalls[i];
         if (!b.inGlobe) continue;
 
-        if (Math.abs(b.localPos.x) <= PHYS_HALF_BAFFLE_W) {
+        if (isPlate3D) {
+          const lx = b.localPos.x;
+          const ly = b.localPos.y * rotCos + b.localPos.z * rotSin;
+          const lz = -b.localPos.y * rotSin + b.localPos.z * rotCos;
+
+          for (let k = 0; k < activeBaffleSegs.length; k++) {
+            const p = activeBaffleSegs[k];
+            const dx = lx - p.cx;
+            const dy = ly - p.cy;
+            const dz = lz - p.cz;
+            const pu = dx * p.ux + dy * p.uy + dz * p.uz;
+            const pv = dx * p.vx + dy * p.vy + dz * p.vz;
+            const cpu = Math.max(-p.halfW, Math.min(p.halfW, pu));
+            const cpv = Math.max(-p.halfD, Math.min(p.halfD, pv));
+            const diffX = dx - (p.ux * cpu + p.vx * cpv);
+            const diffY = dy - (p.uy * cpu + p.vy * cpv);
+            const diffZ = dz - (p.uz * cpu + p.vz * cpv);
+            const distSq = diffX * diffX + diffY * diffY + diffZ * diffZ;
+
+            if (distSq < PHYS_HALF_BAFFLE_T * PHYS_HALF_BAFFLE_T && distSq > 1e-10) {
+              const dist = Math.sqrt(distSq);
+              const lnx = diffX / dist;
+              const lny = diffY / dist;
+              const lnz = diffZ / dist;
+              const push = PHYS_HALF_BAFFLE_T - dist;
+
+              const wnx = lnx;
+              const wny = lny * rotCos - lnz * rotSin;
+              const wnz = lny * rotSin + lnz * rotCos;
+
+              b.localPos.x += wnx * push;
+              b.localPos.y += wny * push;
+              b.localPos.z += wnz * push;
+
+              _vWallVel.set(0, -effectiveWallOmega * b.localPos.z, effectiveWallOmega * b.localPos.y);
+              _vRelVel.copy(b.vel).sub(_vWallVel);
+
+              const vn = _vRelVel.x * wnx + _vRelVel.y * wny + _vRelVel.z * wnz;
+              if (vn < 0) {
+                const jn = -(1 + preset.restitutionWall) * vn;
+                b.vel.x += wnx * jn;
+                b.vel.y += wny * jn;
+                b.vel.z += wnz * jn;
+
+                _vBaffleNormal.set(wnx, wny, wnz);
+                _vTangent.copy(_vRelVel).addScaledVector(_vBaffleNormal, -vn);
+                const vtLen = _vTangent.length();
+                if (vtLen > 0.001) {
+                  _vTangent.divideScalar(vtLen);
+                  const jt = Math.min(vtLen * 0.40, jn * preset.frictionWall);
+                  b.vel.addScaledVector(_vTangent, -jt);
+                  _vCross.crossVectors(_vBaffleNormal, _vTangent).multiplyScalar(jt * PHYS_INV_BALL_R * 0.85);
+                  b.angVel.add(_vCross);
+                }
+                if (iter === 0 && -vn > 1.5 && typeof hooks.onBallClack === 'function') {
+                  hooks.onBallClack(Math.min(1, -vn / 6.0));
+                }
+              }
+            }
+          }
+        } else if (isTriXY) {
+          // Posição da bola no referencial local do globo (rotação -globeRotX em torno de X)
+          const lx = b.localPos.x;
+          const ly = b.localPos.y * rotCos + b.localPos.z * rotSin;
+          const lz = -b.localPos.y * rotSin + b.localPos.z * rotCos;
+
+          for (let k = 0; k < activeBaffleSegs.length; k++) {
+            const seg = activeBaffleSegs[k];
+            if (Math.abs(lz) > seg.halfDepthZ + BALL_RADIUS) continue;
+
+            const proj = (lx - seg.midX) * seg.dirX + (ly - seg.midY) * seg.dirY;
+            const clampedProj = Math.max(-seg.halfLen, Math.min(seg.halfLen, proj));
+            const diffX = lx - (seg.midX + seg.dirX * clampedProj);
+            const diffY = ly - (seg.midY + seg.dirY * clampedProj);
+            const distSq = diffX * diffX + diffY * diffY;
+
+            if (distSq < PHYS_HALF_BAFFLE_T * PHYS_HALF_BAFFLE_T && distSq > 1e-10) {
+              const dist = Math.sqrt(distSq);
+              const lnx = diffX / dist;
+              const lny = diffY / dist;
+              const push = PHYS_HALF_BAFFLE_T - dist;
+
+              // Normal de volta ao referencial da cena (rotação +globeRotX em torno de X)
+              const wnx = lnx;
+              const wny = lny * rotCos;
+              const wnz = lny * rotSin;
+
+              b.localPos.x += wnx * push;
+              b.localPos.y += wny * push;
+              b.localPos.z += wnz * push;
+
+              _vWallVel.set(0, -effectiveWallOmega * b.localPos.z, effectiveWallOmega * b.localPos.y);
+              _vRelVel.copy(b.vel).sub(_vWallVel);
+
+              const vn = _vRelVel.x * wnx + _vRelVel.y * wny + _vRelVel.z * wnz;
+              if (vn < 0) {
+                const jn = -(1 + preset.restitutionWall) * vn;
+                b.vel.x += wnx * jn;
+                b.vel.y += wny * jn;
+                b.vel.z += wnz * jn;
+
+                _vBaffleNormal.set(wnx, wny, wnz);
+                _vTangent.copy(_vRelVel).addScaledVector(_vBaffleNormal, -vn);
+                const vtLen = _vTangent.length();
+                if (vtLen > 0.001) {
+                  _vTangent.divideScalar(vtLen);
+                  const jt = Math.min(vtLen * 0.40, jn * preset.frictionWall);
+                  b.vel.addScaledVector(_vTangent, -jt);
+                  _vCross.crossVectors(_vBaffleNormal, _vTangent).multiplyScalar(jt * PHYS_INV_BALL_R * 0.85);
+                  b.angVel.add(_vCross);
+                }
+                if (iter === 0 && -vn > 1.5 && typeof hooks.onBallClack === 'function') {
+                  hooks.onBallClack(Math.min(1, -vn / 6.0));
+                }
+              }
+            }
+          }
+
+          // Colisão bola–cápsula com os 4 pinos misturadores inclinados 3D
+          for (let k = 0; k < MIXING_PINS.length; k++) {
+            const p = MIXING_PINS[k];
+            const t = Math.max(0, Math.min(1, ((lx - p.ax) * p.dx + (ly - p.ay) * p.dy + (lz - p.az) * p.dz) / p.lenSq));
+            const diffX = lx - (p.ax + p.dx * t);
+            const diffY = ly - (p.ay + p.dy * t);
+            const diffZ = lz - (p.az + p.dz * t);
+            const distSq = diffX * diffX + diffY * diffY + diffZ * diffZ;
+
+            if (distSq < MIXING_PIN_CONTACT_DIST_SQ && distSq > 1e-10) {
+              const dist = Math.sqrt(distSq);
+              const lnx = diffX / dist;
+              const lny = diffY / dist;
+              const lnz = diffZ / dist;
+              const push = MIXING_PIN_CONTACT_DIST - dist;
+
+              const wnx = lnx;
+              const wny = lny * rotCos - lnz * rotSin;
+              const wnz = lny * rotSin + lnz * rotCos;
+
+              b.localPos.x += wnx * push;
+              b.localPos.y += wny * push;
+              b.localPos.z += wnz * push;
+
+              _vWallVel.set(0, -effectiveWallOmega * b.localPos.z, effectiveWallOmega * b.localPos.y);
+              _vRelVel.copy(b.vel).sub(_vWallVel);
+
+              const vn = _vRelVel.x * wnx + _vRelVel.y * wny + _vRelVel.z * wnz;
+              if (vn < 0) {
+                const jn = -(1 + preset.restitutionWall) * vn;
+                b.vel.x += wnx * jn;
+                b.vel.y += wny * jn;
+                b.vel.z += wnz * jn;
+
+                _vBaffleNormal.set(wnx, wny, wnz);
+                _vTangent.copy(_vRelVel).addScaledVector(_vBaffleNormal, -vn);
+                const vtLen = _vTangent.length();
+                if (vtLen > 0.001) {
+                  _vTangent.divideScalar(vtLen);
+                  const jt = Math.min(vtLen * 0.35, jn * preset.frictionWall);
+                  b.vel.addScaledVector(_vTangent, -jt);
+                  _vCross.crossVectors(_vBaffleNormal, _vTangent).multiplyScalar(jt * PHYS_INV_BALL_R * 0.85);
+                  b.angVel.add(_vCross);
+                }
+                if (iter === 0 && -vn > 1.5 && typeof hooks.onBallClack === 'function') {
+                  hooks.onBallClack(Math.min(1, -vn / 6.0));
+                }
+              }
+            }
+          }
+        } else if (Math.abs(b.localPos.x) <= PHYS_HALF_BAFFLE_W) {
           for (let k = 0; k < activeBaffleSegs.length; k++) {
             const seg = activeBaffleSegs[k];
             const my = seg.midY * rotCos - seg.midZ * rotSin;
@@ -1115,6 +1427,11 @@ export function createGloboStage({
         stepSinglePhysicsSubstep(subDt, activeBallsBuffer);
       }
       physicsAccumulator -= FIXED_DT;
+    }
+
+    if (freeSpinCompletedPending) {
+      freeSpinCompletedPending = false;
+      if (typeof hooks.onFreeSpinComplete === 'function') hooks.onFreeSpinComplete();
     }
 
     if (typeof hooks.onGlobeSpin === 'function') {
@@ -1377,21 +1694,62 @@ export function createGloboStage({
     axle.rotation.z = Math.PI / 2;
     globeGroup.add(axle);
 
-    baffleGroups.reta = new THREE.Group();
-    baffleGroups.triangular = new THREE.Group();
     for (const shape of VALID_BAFFLE_SHAPES) {
+      baffleGroups[shape] = new THREE.Group();
       for (const seg of BAFFLE_SEGMENTS[shape]) {
-        const baffle = new THREE.Mesh(
-          new THREE.BoxGeometry(BAFFLE_WIDTH, BAFFLE_THICKNESS, seg.halfLen * 2),
-          brushedSteelMat
-        );
-        baffle.position.set(0, seg.midY, seg.midZ);
-        baffle.rotation.x = -Math.atan2(seg.dirY, seg.dirZ);
-        baffle.castShadow = true;
-        baffle.receiveShadow = true;
-        baffleGroups[shape].add(baffle);
+        if (seg.plane === '3d') {
+          const baffle = new THREE.Mesh(
+            new THREE.BoxGeometry(seg.halfW * 2, BAFFLE_THICKNESS, seg.halfD * 2),
+            brushedSteelMat
+          );
+          baffle.position.set(seg.cx, seg.cy, seg.cz);
+          const basis = new THREE.Matrix4().makeBasis(
+            new THREE.Vector3(seg.ux, seg.uy, seg.uz),
+            new THREE.Vector3(seg.nx, seg.ny, seg.nz),
+            new THREE.Vector3(seg.vx, seg.vy, seg.vz)
+          );
+          baffle.quaternion.setFromRotationMatrix(basis);
+          baffle.castShadow = true;
+          baffle.receiveShadow = true;
+          baffleGroups[shape].add(baffle);
+        } else if (seg.plane === 'xy') {
+          const baffle = new THREE.Mesh(
+            new THREE.BoxGeometry(seg.halfLen * 2, BAFFLE_THICKNESS, seg.halfDepthZ * 2),
+            brushedSteelMat
+          );
+          baffle.position.set(seg.midX, seg.midY, 0);
+          baffle.rotation.z = Math.atan2(seg.dirY, seg.dirX);
+          baffle.castShadow = true;
+          baffle.receiveShadow = true;
+          baffleGroups[shape].add(baffle);
+        } else {
+          const baffle = new THREE.Mesh(
+            new THREE.BoxGeometry(BAFFLE_WIDTH, BAFFLE_THICKNESS, seg.halfLen * 2),
+            brushedSteelMat
+          );
+          baffle.position.set(0, seg.midY, seg.midZ);
+          baffle.rotation.x = -Math.atan2(seg.dirY, seg.dirZ);
+          baffle.castShadow = true;
+          baffle.receiveShadow = true;
+          baffleGroups[shape].add(baffle);
+        }
       }
       globeGroup.add(baffleGroups[shape]);
+    }
+
+    // Pinos misturadores cilíndricos inclinados 3D (somente no modo triangular / Proposta 3)
+    const pinUp = new THREE.Vector3(0, 1, 0);
+    for (const p of MIXING_PINS) {
+      const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(MIXING_PIN_RADIUS, MIXING_PIN_RADIUS, p.len, 12),
+        brushedSteelMat
+      );
+      mesh.position.set((p.ax + p.bx) * 0.5, (p.ay + p.by) * 0.5, (p.az + p.bz) * 0.5);
+      const dir = new THREE.Vector3(p.dx / p.len, p.dy / p.len, p.dz / p.len);
+      mesh.quaternion.setFromUnitVectors(pinUp, dir);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      baffleGroups.triangular.add(mesh);
     }
     syncBaffleShapeVisual();
 

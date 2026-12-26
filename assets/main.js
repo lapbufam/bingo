@@ -11,16 +11,20 @@ import {
   VALID_TIEBREAK_MODES,
   VALID_SOUND_MODES,
   VALID_THEMES,
+  DEFAULT_SPIN_TURNS,
+  MIN_SPIN_TURNS,
+  MAX_SPIN_TURNS,
   getLetterForNumber,
   escapeHtml,
   generateUniqueCardNumbers,
   checkCardWin,
 } from './bingo-rules.js';
 import { createBingoAudio } from './audio.js';
-import { loadSavedState, saveState } from './storage.js';
+import { loadSavedState, saveState, loadTutorialDismissed, saveTutorialDismissed } from './storage.js';
 import { createGloboStage } from './globo.js';
 import { createProjectorPublisher } from './sync.js';
 import { createTiebreakController } from './tiebreak.js';
+import { createTutorialController } from './tutorial.js';
 
 // =========================================================================
 // 1. ESTADO GLOBAL DO JOGO E REFERÊNCIAS DE UI
@@ -34,6 +38,7 @@ const state = {
   cards: [],
   winMode: 'linha',
   spinSpeed: 1.0,
+  spinTurns: DEFAULT_SPIN_TURNS,
   spinDir: 1,
   ballWeight: 'normal',
   baffleShape: 'triangular',
@@ -44,7 +49,6 @@ const state = {
   nextCardSeq: 1,
   revealTimeout: null,
   hatchTimeout: null,
-  freeSpinTimeout: null,
 };
 
 const ui = {
@@ -65,6 +69,7 @@ const ui = {
   btnUndo: document.getElementById('btn-undo'),
   btnReset: document.getElementById('btn-reset'),
   btnCards: document.getElementById('btn-cards'),
+  btnTutorial: document.getElementById('btn-tutorial'),
   btnOpenSettings: document.getElementById('btn-open-settings'),
   settingsModal: document.getElementById('settings-modal'),
   btnCloseSettings: document.getElementById('btn-close-settings'),
@@ -202,6 +207,18 @@ const globo = createGloboStage({
       if (isTieCapture) tiebreakController.onGloboBallArrived(num);
       else onBallArrivedInTray(num);
     },
+    onFreeSpinComplete() {
+      if (!state.isFreeSpinning) return;
+      state.isFreeSpinning = false;
+      projector.send({ type: 'spinEnd' });
+      ui.iconSpinOnly.classList.remove('animate-spin');
+      ui.btnSpinOnlyText.textContent = 'Girar';
+      if (!state.isAnimating) {
+        ui.statusBadge.textContent = 'Pronto';
+        ui.statusBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        syncMobileStatus('Pronto', 'text-emerald-300');
+      }
+    },
     isTieGloboCapturing: () => !!(tiebreakController && tiebreakController.isCapturingGlobo()),
   },
 });
@@ -227,6 +244,7 @@ const projector = createProjectorPublisher({
       activeChuteT: chute.t,
       freeSpinning: state.isFreeSpinning,
       spinSpeed: state.spinSpeed,
+      spinTurns: state.spinTurns,
       spinDir: state.spinDir,
       ballWeight: state.ballWeight,
       baffleShape: state.baffleShape,
@@ -307,8 +325,6 @@ document.getElementById('confirm-modal').addEventListener('click', (e) => {
 });
 
 function stopFreeSpin() {
-  clearTimeout(state.freeSpinTimeout);
-  state.freeSpinTimeout = null;
   state.isFreeSpinning = false;
   ui.iconSpinOnly.classList.remove('animate-spin');
   ui.btnSpinOnlyText.textContent = 'Girar';
@@ -441,7 +457,10 @@ function applyRevealStage() {
   if (letterOnly) ui.revealNumber.setAttribute('aria-hidden', 'true');
   else ui.revealNumber.removeAttribute('aria-hidden');
   if (ui.revealOperatorHint) ui.revealOperatorHint.classList.toggle('hidden', !letterOnly);
-  if (ui.btnCloseReveal) ui.btnCloseReveal.textContent = letterOnly ? 'Revelar número' : 'Continuar';
+  if (ui.btnCloseReveal) {
+    const labelEl = document.getElementById('btn-close-reveal-text') || ui.btnCloseReveal;
+    labelEl.textContent = letterOnly ? 'Revelar número' : 'Continuar';
+  }
 }
 
 function startRevealAutoClose() {
@@ -543,33 +562,17 @@ function spinGlobeOnly() {
   if (state.isAnimating || tiebreakController.isActive()) return;
 
   closeRevealOverlay();
-  clearTimeout(state.freeSpinTimeout);
   state.isFreeSpinning = true;
 
   ui.iconSpinOnly.classList.add('animate-spin');
   ui.btnSpinOnlyText.textContent = 'Girando...';
-  ui.statusBadge.textContent = 'Misturando bolas...';
+  ui.statusBadge.textContent = `Girando (${state.spinTurns} ${state.spinTurns === 1 ? 'volta' : 'voltas'})...`;
   ui.statusBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40';
   syncMobileStatus('Misturando...', 'text-sky-300');
 
   audio.playCrankEngage(false);
-  globo.setSpinPhase('free', { impulse: true, impulseScale: 1.0 });
-  projector.send({ type: 'spinStart', duration: 2200 });
-
-  state.freeSpinTimeout = setTimeout(() => {
-    state.freeSpinTimeout = null;
-    state.isFreeSpinning = false;
-    projector.send({ type: 'spinEnd' });
-    ui.iconSpinOnly.classList.remove('animate-spin');
-    ui.btnSpinOnlyText.textContent = 'Girar';
-
-    if (!state.isAnimating) {
-      globo.setSpinPhase('idle');
-      ui.statusBadge.textContent = 'Pronto';
-      ui.statusBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-      syncMobileStatus('Pronto', 'text-emerald-300');
-    }
-  }, 2200);
+  globo.setSpinPhase('free', { impulse: true, impulseScale: 1.0, turns: state.spinTurns });
+  projector.send({ type: 'spinStart', turns: state.spinTurns });
 }
 
 function drawNextBall() {
@@ -643,9 +646,7 @@ function resetGameConfirmed() {
   if (tiebreakController.isActive()) tiebreakController.endRound();
   closeRevealOverlay();
   clearTimeout(state.hatchTimeout);
-  clearTimeout(state.freeSpinTimeout);
   state.hatchTimeout = null;
-  state.freeSpinTimeout = null;
   state.drawn = [];
   state.drawnSet.clear();
   state.isAnimating = false;
@@ -748,7 +749,7 @@ function renderCardsModal(forceAll = false) {
         <div class="flex items-center justify-between">
           <span class="card-print-title font-black text-sm text-sky-300">Cartela ${safeId}</span>
           ${isWinner
-            ? `<button type="button" data-celebrate="${safeId}" class="no-print px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-black animate-pulse cursor-pointer">BINGO! Comemorar</button>`
+            ? `<button type="button" data-celebrate="${safeId}" class="no-print px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-black animate-pulse inline-flex items-center gap-1 cursor-pointer"><svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.2 4.5 5 .7-3.6 3.5.8 5-4.4-2.3-4.4 2.3.8-5-3.6-3.5 5-.7L12 3z"/></svg><span>BINGO! Comemorar</span></button>`
             : `<span class="no-print text-[11px] font-semibold text-slate-400">Amarelo = anotação (não conta p/ BINGO)</span>`
           }
         </div>
@@ -856,7 +857,13 @@ function syncSoundUI() {
   if (ui.iconSoundOn) ui.iconSoundOn.classList.toggle('hidden', !state.soundEnabled);
   if (ui.iconSoundOff) ui.iconSoundOff.classList.toggle('hidden', state.soundEnabled);
   if (ui.btnSoundMaster) {
-    ui.btnSoundMaster.textContent = state.soundEnabled ? 'Som: Ligado' : 'Som: Desligado';
+    const masterText = document.getElementById('btn-sound-master-text');
+    const masterOn = document.getElementById('icon-sound-master-on');
+    const masterOff = document.getElementById('icon-sound-master-off');
+    if (masterText) masterText.textContent = state.soundEnabled ? 'Som: Ligado' : 'Som: Desligado';
+    else ui.btnSoundMaster.textContent = state.soundEnabled ? 'Som: Ligado' : 'Som: Desligado';
+    if (masterOn) masterOn.classList.toggle('hidden', !state.soundEnabled);
+    if (masterOff) masterOff.classList.toggle('hidden', state.soundEnabled);
     ui.btnSoundMaster.setAttribute('aria-pressed', state.soundEnabled ? 'true' : 'false');
   }
 }
@@ -880,6 +887,8 @@ if (ui.btnOpenProjector) ui.btnOpenProjector.addEventListener('click', openProje
 
 const rangeSpinSpeed = document.getElementById('range-spin-speed');
 const labelSpinSpeed = document.getElementById('label-spin-speed');
+const rangeSpinTurns = document.getElementById('range-spin-turns');
+const labelSpinTurns = document.getElementById('label-spin-turns');
 const spinDirButtons = Array.from(document.querySelectorAll('button[data-spin-dir]'));
 const ballWeightButtons = Array.from(document.querySelectorAll('button[data-ball-weight]'));
 const baffleShapeButtons = Array.from(document.querySelectorAll('button[data-baffle-shape]'));
@@ -887,12 +896,14 @@ const presentationButtons = Array.from(document.querySelectorAll('button[data-pr
 const tiebreakModeButtons = Array.from(document.querySelectorAll('button[data-tiebreak-mode]'));
 const soundModeButtons = Array.from(document.querySelectorAll('button[data-sound-mode]'));
 const themeButtons = Array.from(document.querySelectorAll('button[data-theme-mode]'));
-const SEG_ACTIVE_CLS = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100';
-const SEG_IDLE_CLS = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70';
+const SEG_ACTIVE_CLS = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1 bg-blue-600/30 border-blue-400/70 text-blue-100';
+const SEG_IDLE_CLS = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1 bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70';
 
 function syncGlobeControlsUI() {
   if (rangeSpinSpeed) rangeSpinSpeed.value = String(state.spinSpeed);
   if (labelSpinSpeed) labelSpinSpeed.textContent = `${state.spinSpeed.toFixed(1)}×`;
+  if (rangeSpinTurns) rangeSpinTurns.value = String(state.spinTurns);
+  if (labelSpinTurns) labelSpinTurns.textContent = `${state.spinTurns} ${state.spinTurns === 1 ? 'volta' : 'voltas'}`;
   const toggleBtn = (btn, active) => {
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     btn.className = active ? SEG_ACTIVE_CLS : SEG_IDLE_CLS;
@@ -910,6 +921,7 @@ function broadcastGlobeSettings() {
   projector.send({
     type: 'settings',
     spinSpeed: state.spinSpeed,
+    spinTurns: state.spinTurns,
     spinDir: state.spinDir,
     ballWeight: state.ballWeight,
     baffleShape: state.baffleShape,
@@ -933,6 +945,14 @@ if (rangeSpinSpeed) {
     const v = parseFloat(e.target.value);
     if (!Number.isFinite(v)) return;
     state.spinSpeed = Math.min(2.0, Math.max(0.5, Math.round(v * 10) / 10));
+    applyGlobeSettingChange();
+  });
+}
+if (rangeSpinTurns) {
+  rangeSpinTurns.addEventListener('input', (e) => {
+    const v = parseInt(e.target.value, 10);
+    if (!Number.isInteger(v)) return;
+    state.spinTurns = Math.min(MAX_SPIN_TURNS, Math.max(MIN_SPIN_TURNS, v));
     applyGlobeSettingChange();
   });
 }
@@ -1108,6 +1128,85 @@ if (ui.btnOpenBoardDrawer) ui.btnOpenBoardDrawer.addEventListener('click', openB
 if (ui.btnCloseBoardDrawer) ui.btnCloseBoardDrawer.addEventListener('click', closeBoardDrawer);
 if (ui.boardDrawerBackdrop) ui.boardDrawerBackdrop.addEventListener('click', closeBoardDrawer);
 
+const tutorial = createTutorialController({
+  isDismissed: loadTutorialDismissed,
+  setDismissed: saveTutorialDismissed,
+  getTriggerEl: () => ui.btnTutorial || ui.btnDraw,
+  steps: [
+    {
+      selector: '#canvas-wrapper',
+      placement: 'right',
+      padding: 0,
+      title: 'Globo 3D interativo',
+      body: 'Aqui ficam as 75 bolas de madeira dentro do globo. Arraste para girar a câmera e use o scroll (ou pinça) para aproximar.',
+      shortcut: 'C reseta a câmera',
+    },
+    {
+      selector: '#hud-summary-card',
+      placement: 'left',
+      title: 'Última bola e histórico',
+      body: 'Acompanhe a bola sorteada no momento, o contador total (0 / 75) e as últimas 5 bolas chamadas.',
+    },
+    {
+      selector: '#btn-draw',
+      placement: 'left',
+      title: 'Sortear Bola',
+      body: 'Gira o globo, abre a portinhola e libera uma nova bola na calha até a bandeja coletora.',
+      shortcut: 'ESPAÇO',
+    },
+    {
+      selector: '#btn-spin-only',
+      placement: 'left',
+      title: 'Girar sem sortear',
+      body: 'Mistura as bolas no globo sem retirar nenhuma pedra. A quantidade de voltas agora pode ser ajustada nas Configurações.',
+      shortcut: 'G',
+    },
+    {
+      selector: '#secondary-controls',
+      placement: 'left',
+      title: 'Desfazer, Cartelas e Reiniciar',
+      body: 'Devolva a última bola ao globo, gere ou confira cartelas 5×5 (com impressão A4) ou reinicie a partida.',
+    },
+    {
+      selector: '#extra-controls',
+      placement: 'left',
+      title: 'Projetor e Pedra Maior',
+      body: 'Abra uma janela limpa para segundo monitor/projetor e faça desempates com a Pedra Maior sem alterar o jogo.',
+      shortcut: 'P abre o projetor',
+    },
+    {
+      selector: '#board-panel',
+      placement: 'left',
+      optional: true,
+      title: 'Painel Geral (1–75)',
+      body: 'Veja todas as bolas sorteadas agrupadas por B-I-N-G-O, com destaque visual na última pedra.',
+    },
+    {
+      selector: '#btn-open-board-drawer',
+      placement: 'top',
+      optional: true,
+      title: 'Grade Completa (1–75)',
+      body: 'No celular, toque aqui para abrir o painel geral com todas as bolas sorteadas.',
+    },
+    {
+      selector: '#btn-open-settings',
+      placement: 'bottom',
+      title: 'Configurações',
+      body: 'Personalize velocidade, quantidade de giros, sentido, peso das bolas, palhetas, apresentação, Pedra Maior, som e tema.',
+      shortcut: 'O',
+    },
+    {
+      selector: '#btn-tutorial',
+      placement: 'bottom',
+      title: 'Ajuda e Tutorial',
+      body: 'Sempre que quiser rever este passo a passo, clique neste botão de interrogação.',
+      shortcut: 'H',
+    },
+  ],
+});
+
+if (ui.btnTutorial) ui.btnTutorial.addEventListener('click', () => tutorial.open());
+
 const FOCUSABLE_SELECTOR = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 function isElementVisible(el) {
   if (!el) return false;
@@ -1116,6 +1215,7 @@ function isElementVisible(el) {
 }
 function getVisibleDialog() {
   const candidates = [
+    tutorial.getOverlayEl(),
     document.getElementById('confirm-modal'),
     ui.settingsModal,
     ui.cardsModal,
@@ -1137,6 +1237,7 @@ window.addEventListener('keydown', (e) => {
   const tagName = target && target.tagName;
   const isEditable = tagName === 'INPUT' || tagName === 'SELECT' || tagName === 'TEXTAREA' || (target && target.isContentEditable);
 
+  const tutorialOpen = tutorial.isOpen();
   const confirmOpen = !document.getElementById('confirm-modal').classList.contains('hidden');
   const settingsOpen = ui.settingsModal && !ui.settingsModal.classList.contains('hidden');
   const cardsOpen = !ui.cardsModal.classList.contains('hidden');
@@ -1169,6 +1270,7 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (e.key === 'Escape') {
+    if (tutorialOpen) return tutorial.close();
     if (confirmOpen) return closeConfirmModal();
     if (settingsOpen) return closeSettingsModal();
     if (tiebreakOpen) {
@@ -1180,6 +1282,20 @@ window.addEventListener('keydown', (e) => {
     if (revealOpen) closeRevealOverlay();
     if (drawerOpen) closeBoardDrawer();
     if (cardsOpen) closeCardsModal();
+    return;
+  }
+
+  if (tutorialOpen) {
+    if (isEditable || e.repeat) return;
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      tutorial.next();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      tutorial.prev();
+    } else if (e.key.toLowerCase() === 'h') {
+      tutorial.close();
+    }
     return;
   }
 
@@ -1218,6 +1334,9 @@ window.addEventListener('keydown', (e) => {
     if (confirmOpen || cardsOpen || revealOpen || tiebreakOpen) return;
     if (settingsOpen) closeSettingsModal();
     else openSettingsModal();
+  } else if (e.key.toLowerCase() === 'h') {
+    if (confirmOpen || cardsOpen || revealOpen || tiebreakOpen || settingsOpen) return;
+    tutorial.open();
   }
 });
 
@@ -1247,3 +1366,9 @@ globo.initScene();
 restoreSavedGameState();
 updateHUD();
 globo.startLoop();
+
+if (!loadTutorialDismissed()) {
+  setTimeout(() => {
+    if (!getVisibleDialog()) tutorial.open();
+  }, 450);
+}

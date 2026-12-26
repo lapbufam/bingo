@@ -485,14 +485,15 @@
       #btn-close-reveal, #btn-confirm-cancel, #btn-confirm-ok,
       button[data-spin-dir], button[data-ball-weight], button[data-baffle-shape], button[data-presentation-mode],
       button[data-tiebreak-mode], button[data-sound-mode], button[data-theme-mode], #btn-open-settings, #btn-close-settings, #btn-sound-master,
-      #btn-tiebreak, #btn-tiebreak-draw, #btn-tiebreak-reveal-next {
+      #btn-tiebreak, #btn-tiebreak-draw, #btn-tiebreak-reveal-next,
+      #btn-tutorial, #tutorial-prev, #tutorial-next, #tutorial-skip {
         min-height: 44px;
       }
-      #btn-reset-cam, #btn-sound, #btn-fullscreen, #btn-close-cards {
+      #btn-reset-cam, #btn-sound, #btn-fullscreen, #btn-close-cards, #btn-tutorial {
         min-width: 44px;
         min-height: 44px;
       }
-      #range-spin-speed {
+      #range-spin-speed, #range-spin-turns {
         min-height: 44px;
       }
     }
@@ -628,6 +629,29 @@
       }
     }
 
+    /* Tutorial spotlight overlay */
+    #tutorial-spotlight {
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.76), 0 0 24px rgba(56, 189, 248, 0.45);
+      transition: top 0.24s cubic-bezier(0.22, 1, 0.36, 1), left 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1), height 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+    }
+    html[data-theme="claro"] #tutorial-spotlight {
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.56), 0 0 24px rgba(29, 78, 216, 0.42);
+      border-color: #1d4ed8;
+    }
+    html[data-theme="claro"] #tutorial-card {
+      background-color: #ffffff;
+      color: #0f172a;
+      border-color: rgba(37, 99, 235, 0.35);
+    }
+    html[data-theme="claro"] #tutorial-title { color: #1d4ed8; }
+    html[data-theme="claro"] #tutorial-body { color: #334155; }
+    html[data-theme="claro"] #tutorial-dont-show-label { color: #334155; }
+    html[data-theme="claro"] #tutorial-step-badge {
+      background-color: #dbeafe;
+      color: #1e40af;
+      border-color: rgba(37, 99, 235, 0.3);
+    }
+
     /* Acessibilidade: reduzir/desabilitar animações para quem prefere movimento reduzido */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -681,6 +705,15 @@
             <span class="hidden sm:inline">Resetar Câmera</span>
           </button>
 
+          <button id="btn-tutorial" title="Tutorial guiado (Tecla H)" aria-label="Abrir tutorial guiado (Tecla H)"
+            class="p-2 rounded-xl bg-slate-950/65 hover:bg-slate-800/85 border border-white/10 text-sky-200 backdrop-blur-md transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="9"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 9.25a2.25 2.25 0 114.2 1.1c-.45.75-1.2 1.15-1.65 1.65-.25.28-.3.6-.3 1"/>
+              <circle cx="12" cy="16.5" r="0.6" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+
           <button id="btn-open-settings" title="Configurações (Tecla O)" aria-label="Abrir configurações (Tecla O)"
             class="p-2 rounded-xl bg-slate-950/65 hover:bg-slate-800/85 border border-white/10 text-sky-200 backdrop-blur-md transition cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -722,7 +755,7 @@
     <aside class="glass-panel w-[380px] xl:w-[440px] 2xl:w-[490px] h-full flex flex-col p-3.5 xl:p-4 gap-3 shrink-0 z-20 overflow-y-auto smooth-scroll">
 
       <!-- 1. ÚLTIMA BOLA + ÚLTIMAS 5 -->
-      <div class="glass-card rounded-2xl p-3 flex items-center gap-3.5">
+      <div id="hud-summary-card" class="glass-card rounded-2xl p-3 flex items-center gap-3.5">
         <div class="flex flex-col items-center shrink-0">
           <span class="text-[11px] font-bold uppercase tracking-widest text-sky-300/90 mb-1">Última Bola</span>
           <div id="hud-last-ball" class="bingo-ball-badge w-16 h-16 sm:w-20 sm:h-20 xl:w-24 xl:h-24 transition-all duration-300" style="background: #334155;">
@@ -765,7 +798,7 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-3 gap-1.5">
+        <div id="secondary-controls" class="grid grid-cols-3 gap-1.5">
           <button id="btn-undo" disabled
             class="py-2 px-1.5 sm:px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 disabled:opacity-40 disabled:cursor-not-allowed border border-white/10 text-xs font-bold text-slate-200 flex items-center justify-center gap-1 transition cursor-pointer">
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -791,7 +824,7 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-1.5">
+        <div id="extra-controls" class="grid grid-cols-2 gap-1.5">
           <button id="btn-open-projector" title="Abrir janela dedicada do projetor (Tecla P)" aria-label="Abrir janela do projetor (Tecla P)"
             class="py-2 px-2.5 rounded-xl bg-blue-800/90 hover:bg-blue-700 border border-blue-400/40 text-xs font-extrabold text-white flex items-center justify-center gap-1.5 transition cursor-pointer">
             <span id="projector-status-dot" class="w-2 h-2 rounded-full bg-slate-400/70 shrink-0 transition-colors" aria-hidden="true"></span>
@@ -821,7 +854,7 @@
       </div>
 
       <!-- 3. PAINEL COMPLETO 75 BOLAS (B-I-N-G-O) — Visível no Desktop/Projetor -->
-      <div class="desktop-board-wrapper glass-card rounded-2xl p-3 flex-1 flex flex-col min-h-0">
+      <div id="board-panel" class="desktop-board-wrapper glass-card rounded-2xl p-3 flex-1 flex flex-col min-h-0">
         <div class="flex items-center justify-between mb-2 shrink-0">
           <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Painel Geral (1–75)</span>
           <span id="status-badge" aria-live="polite" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Pronto</span>
@@ -842,8 +875,11 @@
         <span id="reveal-number" class="text-7xl sm:text-8xl font-black leading-none text-slate-900">1</span>
       </div>
       <span id="reveal-operator-hint" class="hidden px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/40 text-amber-200 text-[11px] font-bold tracking-wide">Operador: B1</span>
-      <button id="btn-close-reveal" class="px-6 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-blue-400/45 text-sky-200 text-xs font-extrabold uppercase tracking-widest shadow-xl transition cursor-pointer">
-        Continuar
+      <button id="btn-close-reveal" class="px-6 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-blue-400/45 text-sky-200 text-xs font-extrabold uppercase tracking-widest shadow-xl inline-flex items-center justify-center gap-2 transition cursor-pointer">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+        </svg>
+        <span id="btn-close-reveal-text">Continuar</span>
       </button>
     </div>
   </div>
@@ -863,17 +899,35 @@
       <div id="tiebreak-setup">
         <p class="text-xs text-slate-300 leading-snug mb-4">Informe quantas pessoas empataram. O operador sorteia uma pedra para cada uma, na ordem combinada com elas, e a aplicação mostra a sequência no fim.</p>
         <div class="flex items-center justify-center gap-3 mb-2">
-          <button type="button" id="btn-tiebreak-dec" aria-label="Diminuir quantidade de empatados" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-sky-200 text-xl font-black cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">−</button>
+          <button type="button" id="btn-tiebreak-dec" aria-label="Diminuir quantidade de empatados" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-sky-200 inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14"/>
+            </svg>
+          </button>
           <div class="text-center min-w-28">
             <div id="tiebreak-count-value" class="text-4xl font-black tabular-nums text-white leading-none">2</div>
             <div class="text-[11px] font-bold uppercase tracking-widest text-slate-400 mt-1">empatados</div>
           </div>
-          <button type="button" id="btn-tiebreak-inc" aria-label="Aumentar quantidade de empatados" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-sky-200 text-xl font-black cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">+</button>
+          <button type="button" id="btn-tiebreak-inc" aria-label="Aumentar quantidade de empatados" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-sky-200 inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/>
+            </svg>
+          </button>
         </div>
         <p id="tiebreak-remaining-text" class="text-center text-[11px] font-bold text-slate-400 mb-5">—</p>
         <div class="flex items-center justify-end gap-2">
-          <button type="button" id="btn-tiebreak-cancel-setup" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">Cancelar</button>
-          <button type="button" id="btn-tiebreak-start" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-extrabold text-white cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Iniciar rodada</button>
+          <button type="button" id="btn-tiebreak-cancel-setup" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+            <span>Cancelar</span>
+          </button>
+          <button type="button" id="btn-tiebreak-start" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-extrabold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 3l14 9-14 9V3z"/>
+            </svg>
+            <span>Iniciar rodada</span>
+          </button>
         </div>
       </div>
 
@@ -882,10 +936,32 @@
         <p class="text-[11px] text-slate-400 leading-snug mb-3">Sorteie na ordem combinada com cada empatado. Os números aparecem só aqui; no projetor ficam pedras cobertas até a revelação.</p>
         <div id="tiebreak-slots" class="flex flex-wrap justify-center gap-2.5 sm:gap-3 mb-4"></div>
         <div class="flex flex-wrap items-center justify-end gap-2">
-          <button type="button" id="btn-tiebreak-undo-stone" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-slate-200 cursor-pointer">Desfazer última pedra</button>
-          <button type="button" id="btn-tiebreak-cancel-round" class="px-4 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-800/80 disabled:opacity-40 disabled:cursor-not-allowed border border-rose-500/30 text-xs font-bold text-rose-200 cursor-pointer">Cancelar rodada</button>
-          <button type="button" id="btn-tiebreak-draw" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-extrabold text-white cursor-pointer">Sortear 1ª pedra</button>
-          <button type="button" id="btn-tiebreak-show-sequence" class="hidden px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white cursor-pointer">Mostrar sequência</button>
+          <button type="button" id="btn-tiebreak-undo-stone" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v2M3 10l5-5m-5 5l5 5"/>
+            </svg>
+            <span>Desfazer última pedra</span>
+          </button>
+          <button type="button" id="btn-tiebreak-cancel-round" class="px-4 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-800/80 disabled:opacity-40 disabled:cursor-not-allowed border border-rose-500/30 text-xs font-bold text-rose-200 inline-flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="9"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 9l-6 6m0-6l6 6"/>
+            </svg>
+            <span>Cancelar rodada</span>
+          </button>
+          <button type="button" id="btn-tiebreak-draw" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-extrabold text-white inline-flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+            <span id="btn-tiebreak-draw-text">Sortear 1ª pedra</span>
+          </button>
+          <button type="button" id="btn-tiebreak-show-sequence" class="hidden px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white inline-flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <span>Mostrar sequência</span>
+          </button>
         </div>
       </div>
 
@@ -895,8 +971,19 @@
         <div id="tiebreak-reveal-slots" class="flex flex-wrap justify-center gap-2.5 sm:gap-3 mb-4"></div>
         <div id="tiebreak-winner" class="hidden text-center mb-4 px-4 py-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 text-sm font-extrabold">—</div>
         <div class="flex items-center justify-end gap-2">
-          <button type="button" id="btn-tiebreak-close-reveal" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">Fechar resultado</button>
-          <button type="button" id="btn-tiebreak-reveal-next" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-extrabold text-white cursor-pointer">Revelar 1ª pedra</button>
+          <button type="button" id="btn-tiebreak-close-reveal" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+            <span>Fechar resultado</span>
+          </button>
+          <button type="button" id="btn-tiebreak-reveal-next" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-extrabold text-white inline-flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <span id="btn-tiebreak-reveal-next-text">Revelar 1ª pedra</span>
+          </button>
         </div>
       </div>
     </div>
@@ -911,8 +998,11 @@
         <h3 id="board-drawer-title" class="text-sm font-black text-sky-300 uppercase tracking-wider">Painel Geral (1–75)</h3>
         <p class="text-[11px] text-slate-400">Todas as bolas sorteadas até o momento</p>
       </div>
-      <button id="btn-close-board-drawer" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 cursor-pointer">
-        Fechar
+      <button id="btn-close-board-drawer" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+        <span>Fechar</span>
       </button>
     </div>
     <div id="board-grid-mobile" class="grid grid-cols-5 gap-1.5 overflow-y-auto smooth-scroll pb-4">
@@ -944,44 +1034,90 @@
               <span id="label-spin-speed" class="text-xs font-extrabold text-sky-300 tabular-nums w-9 text-right shrink-0">1.0×</span>
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
-              <div class="flex items-center gap-1" role="group" aria-label="Sentido do giro">
+            <div class="flex items-center gap-2.5">
+              <label for="range-spin-turns" class="text-xs font-bold text-slate-300 shrink-0">Giros</label>
+              <input id="range-spin-turns" type="range" min="1" max="10" step="1" value="2"
+                class="flex-1 min-w-0 h-1.5 accent-sky-400 cursor-pointer" />
+              <span id="label-spin-turns" class="text-xs font-extrabold text-sky-300 tabular-nums w-16 text-right shrink-0">2 voltas</span>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <span class="text-xs font-bold text-slate-300 shrink-0 w-14">Sentido</span>
+              <div class="flex-1 flex items-center gap-1" role="group" aria-label="Sentido do giro">
                 <button type="button" data-spin-dir="1" aria-pressed="true"
-                  class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
-                  ↻ Horário
+                  class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1 bg-blue-600/30 border-blue-400/70 text-blue-100">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-2.64-6.36M21 3v6h-6"/>
+                  </svg>
+                  <span>Horário</span>
                 </button>
                 <button type="button" data-spin-dir="-1" aria-pressed="false"
-                  class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
-                  ↺ Anti
-                </button>
-              </div>
-
-              <div class="flex items-center gap-1" role="group" aria-label="Peso das bolas">
-                <button type="button" data-ball-weight="leves" aria-pressed="false"
-                  class="flex-1 py-1.5 px-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
-                  Leves
-                </button>
-                <button type="button" data-ball-weight="normal" aria-pressed="true"
-                  class="flex-1 py-1.5 px-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
-                  Normal
-                </button>
-                <button type="button" data-ball-weight="pesadas" aria-pressed="false"
-                  class="flex-1 py-1.5 px-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
-                  Pesadas
+                  class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1 bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 102.64-6.36M3 3v6h6"/>
+                  </svg>
+                  <span>Anti</span>
                 </button>
               </div>
             </div>
 
             <div class="flex items-center gap-2.5">
-              <span class="text-xs font-bold text-slate-300 shrink-0">Palhetas</span>
-              <div class="flex-1 flex items-center gap-1" role="group" aria-label="Formato das palhetas">
+              <span class="text-xs font-bold text-slate-300 shrink-0 w-14">Peso</span>
+              <div class="flex-1 flex items-center gap-1" role="group" aria-label="Peso das bolas">
+                <button type="button" data-ball-weight="leves" aria-pressed="false"
+                  class="flex-1 py-1.5 px-1.5 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1 bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.59 4.59A2 2 0 1111 8H2m10.59 11.41A2 2 0 1014 16H2m15.73-8.27A2.5 2.5 0 1119.5 12H2"/>
+                  </svg>
+                  <span>Leves</span>
+                </button>
+                <button type="button" data-ball-weight="normal" aria-pressed="true"
+                  class="flex-1 py-1.5 px-1.5 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1 bg-blue-600/30 border-blue-400/70 text-blue-100">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <circle cx="12" cy="12" r="7"/>
+                  </svg>
+                  <span>Normal</span>
+                </button>
+                <button type="button" data-ball-weight="pesadas" aria-pressed="false"
+                  class="flex-1 py-1.5 px-1.5 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1 bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M5 20h14"/>
+                  </svg>
+                  <span>Pesadas</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-2.5">
+              <span class="text-xs font-bold text-slate-300 shrink-0 w-14 pt-1.5">Palhetas</span>
+              <div class="flex-1 grid grid-cols-2 gap-1.5" role="group" aria-label="Formato das palhetas">
                 <button type="button" data-baffle-shape="reta" aria-pressed="false"
-                  class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
-                  Reta
+                  class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 12h16"/>
+                  </svg>
+                  <span>Reta</span>
+                </button>
+                <button type="button" data-baffle-shape="obliqua" aria-pressed="false"
+                  class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 17L19 7"/>
+                  </svg>
+                  <span>Oblíqua</span>
+                </button>
+                <button type="button" data-baffle-shape="escalonada" aria-pressed="false"
+                  class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16h5M10 12h5M16 8h4"/>
+                  </svg>
+                  <span>Escalonada</span>
                 </button>
                 <button type="button" data-baffle-shape="triangular" aria-pressed="true"
-                  class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
-                  Triangular
+                  class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-blue-600/30 border-blue-400/70 text-blue-100">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4l9 16H3L12 4z"/>
+                  </svg>
+                  <span>Triangular</span>
                 </button>
               </div>
             </div>
@@ -993,12 +1129,18 @@
           <h3 class="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-2">Apresentação</h3>
           <div class="flex items-center gap-1.5" role="group" aria-label="Apresentação da bola sorteada">
             <button type="button" data-presentation-mode="direta" aria-pressed="true"
-              class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
-              Direta
+              class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-blue-600/30 border-blue-400/70 text-blue-100">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+              <span>Direta</span>
             </button>
             <button type="button" data-presentation-mode="letra-numero" aria-pressed="false"
-              class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
-              Letra → Número
+              class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h5m-5 6h9m-9 6h14m3-6l-3-3m3 3l-3 3"/>
+              </svg>
+              <span>Letra → Número</span>
             </button>
           </div>
         </section>
@@ -1008,12 +1150,21 @@
           <h3 class="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-2">Pedra Maior (desempate)</h3>
           <div class="flex items-center gap-1.5" role="group" aria-label="Modo da Pedra Maior">
             <button type="button" data-tiebreak-mode="overlay" aria-pressed="true"
-              class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
-              Overlay
+              class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-blue-600/30 border-blue-400/70 text-blue-100">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l9 5-9 5-9-5 9-5z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9 5 9-5"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16l9 5 9-5"/>
+              </svg>
+              <span>Overlay</span>
             </button>
             <button type="button" data-tiebreak-mode="globo" aria-pressed="false"
-              class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
-              Globo 3D
+              class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="9"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>
+              </svg>
+              <span>Globo 3D</span>
             </button>
           </div>
           <p class="text-[11px] leading-normal text-slate-400 mt-2">“Overlay” sorteia do pool de bolas não sorteadas sem tocar a calha. “Globo 3D” deixa a bola cair de verdade e a retém fora do jogo até o fim da rodada.</p>
@@ -1024,17 +1175,32 @@
           <h3 class="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-2">Som</h3>
           <div class="flex flex-col gap-2">
             <button type="button" id="btn-sound-master" aria-pressed="true"
-              class="w-full py-2 px-3 rounded-lg text-xs font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-200 hover:bg-slate-700/70">
-              Som: Ligado
+              class="w-full py-2 px-3 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-2 bg-slate-800/70 border-white/10 text-slate-200 hover:bg-slate-700/70">
+              <svg id="icon-sound-master-on" class="w-4 h-4 shrink-0 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z"/>
+              </svg>
+              <svg id="icon-sound-master-off" class="w-4 h-4 shrink-0 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+              </svg>
+              <span id="btn-sound-master-text">Som: Ligado</span>
             </button>
             <div class="flex items-center gap-1.5" role="group" aria-label="Modo de som das bolas">
               <button type="button" data-sound-mode="so-giro" aria-pressed="true"
-                class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
-                Só o giro
+                class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-blue-600/30 border-blue-400/70 text-blue-100">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span>Só o giro</span>
               </button>
               <button type="button" data-sound-mode="completo" aria-pressed="false"
-                class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
-                Completo
+                class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 18V5l12-2v13"/>
+                  <circle cx="6" cy="18" r="3"/>
+                  <circle cx="18" cy="16" r="3"/>
+                </svg>
+                <span>Completo</span>
               </button>
             </div>
             <p class="text-[11px] leading-normal text-slate-400">“Só o giro” toca apenas o som do globo girando; as bolas em movimento ficam mudas.</p>
@@ -1046,12 +1212,19 @@
           <h3 class="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-2">Tema</h3>
           <div class="flex items-center gap-1.5" role="group" aria-label="Tema visual">
             <button type="button" data-theme-mode="escuro" aria-pressed="true"
-              class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-blue-600/30 border-blue-400/70 text-blue-100">
-              Escuro
+              class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-blue-600/30 border-blue-400/70 text-blue-100">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+              </svg>
+              <span>Escuro</span>
             </button>
             <button type="button" data-theme-mode="claro" aria-pressed="false"
-              class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
-              Claro
+              class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="4"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+              </svg>
+              <span>Claro</span>
             </button>
           </div>
         </section>
@@ -1098,14 +1271,23 @@
             <option value="6">6 cartelas</option>
             <option value="10">10 cartelas</option>
           </select>
-          <button id="btn-generate-cards" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-extrabold transition cursor-pointer">
-            + Gerar Cartelas
+          <button id="btn-generate-cards" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/>
+            </svg>
+            <span>Gerar Cartelas</span>
           </button>
-          <button id="btn-print-cards" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition cursor-pointer">
-            Imprimir (A4)
+          <button id="btn-print-cards" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+            </svg>
+            <span>Imprimir (A4)</span>
           </button>
-          <button id="btn-clear-cards" class="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-800/80 border border-rose-500/30 text-rose-200 text-xs font-bold transition cursor-pointer">
-            Limpar Todas
+          <button id="btn-clear-cards" class="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-800/80 border border-rose-500/30 text-rose-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+            </svg>
+            <span>Limpar Todas</span>
           </button>
         </div>
 
@@ -1128,8 +1310,75 @@
       <h3 id="confirm-title" class="text-lg font-black text-white mb-2">Confirmar ação</h3>
       <p id="confirm-message" class="text-sm text-slate-300 mb-6">Tem certeza que deseja continuar?</p>
       <div class="flex items-center justify-end gap-2">
-        <button id="btn-confirm-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">Cancelar</button>
-        <button id="btn-confirm-ok" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white cursor-pointer">Confirmar</button>
+        <button id="btn-confirm-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+          <span>Cancelar</span>
+        </button>
+        <button id="btn-confirm-ok" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+          </svg>
+          <span>Confirmar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TUTORIAL GUIADO (OVERLAY SPOTLIGHT) -->
+  <div id="tutorial-overlay" aria-hidden="true" class="hidden fixed inset-0 z-[65]">
+    <div id="tutorial-spotlight" class="fixed rounded-2xl border-2 border-sky-400 pointer-events-none opacity-0"></div>
+    <div id="tutorial-card" role="dialog" aria-modal="true" aria-labelledby="tutorial-title" aria-describedby="tutorial-body"
+      class="fixed w-[min(350px,calc(100vw-24px))] bg-slate-900 border border-sky-400/45 rounded-2xl shadow-2xl p-4 sm:p-5 flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
+        <span id="tutorial-step-badge" class="px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[11px] font-extrabold tabular-nums">1 / 8</span>
+        <button type="button" id="btn-close-tutorial" aria-label="Fechar tutorial" title="Fechar (Esc)"
+          class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="w-full h-1 rounded-full bg-slate-700/60 overflow-hidden">
+        <div id="tutorial-progress-bar" class="h-full bg-sky-400 transition-all duration-200" style="width: 12.5%;"></div>
+      </div>
+
+      <div>
+        <h3 id="tutorial-title" class="text-base font-black text-sky-300 leading-snug">Bem-vindo ao Bingo 75 3D</h3>
+        <p id="tutorial-body" class="text-xs sm:text-[13px] text-slate-300 leading-relaxed mt-1.5">Explicação do recurso.</p>
+        <p id="tutorial-shortcut-wrap" class="hidden mt-2 text-[11px] font-semibold text-slate-400">
+          Atalho: <kbd id="tutorial-shortcut" class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 font-bold border border-white/10">ESPAÇO</kbd>
+        </p>
+      </div>
+
+      <label id="tutorial-dont-show-label" class="flex items-center gap-2 text-xs font-medium text-slate-300 cursor-pointer select-none pt-1">
+        <input type="checkbox" id="tutorial-dont-show" class="w-4 h-4 rounded accent-sky-400 cursor-pointer" />
+        <span>Não mostrar novamente</span>
+      </label>
+
+      <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
+        <button type="button" id="tutorial-skip" class="px-3 py-1.5 rounded-xl bg-transparent hover:bg-white/10 text-xs font-bold text-slate-400 inline-flex items-center gap-1.5 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+          <span>Pular</span>
+        </button>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="tutorial-prev" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-slate-200 inline-flex items-center gap-1 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+            </svg>
+            <span>Anterior</span>
+          </button>
+          <button type="button" id="tutorial-next" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-extrabold text-slate-950 inline-flex items-center gap-1 transition cursor-pointer">
+            <span id="tutorial-next-text">Próximo</span>
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
   </div>
