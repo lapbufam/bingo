@@ -4,8 +4,7 @@ module.exports = {
     './index.html',
     './projetor.html',
     './cartela.html',
-    './assets/projetor.js',
-    './assets/cartela.js',
+    './assets/*.js',
   ],
   theme: {
     extend: {},

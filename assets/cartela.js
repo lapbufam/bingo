@@ -1,11 +1,11 @@
-const LETTERS = ['B', 'I', 'N', 'G', 'O'];
-const LETTER_RANGES = {
-  B: { min: 1, max: 15 },
-  I: { min: 16, max: 30 },
-  N: { min: 31, max: 45 },
-  G: { min: 46, max: 60 },
-  O: { min: 61, max: 75 },
-};
+import {
+  LETTERS,
+  hashSeed,
+  createRng,
+  generateCardFromSeed,
+} from './bingo-rules.js';
+
+export { hashSeed, createRng, generateCardFromSeed };
 
 const MARKS_KEY_PREFIX = 'bingo75_cartela_marks_v1:';
 const THEME_KEY = 'bingo75_cartela_theme_v1';
@@ -36,53 +36,8 @@ let currentMarks = new Set();
 let clearConfirmTimer = null;
 
 // =========================================================================
-// PRNG determinístico (FNV-1a 32-bit -> Mulberry32)
+// Seed aleatória (geração determinística vem de bingo-rules.js)
 // =========================================================================
-export function hashSeed(seedStr) {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < seedStr.length; i++) {
-    h ^= seedStr.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-export function createRng(seedStr) {
-  let state = hashSeed(seedStr);
-  return function nextRandom() {
-    state = (state + 0x6D2B79F5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-export function generateCardFromSeed(seedStr) {
-  const rng = createRng(seedStr);
-  const grid = Array.from({ length: 5 }, () => Array(5).fill(0));
-
-  LETTERS.forEach((letter, col) => {
-    const { min, max } = LETTER_RANGES[letter];
-    const pool = [];
-    for (let n = min; n <= max; n++) pool.push(n);
-
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-
-    for (let row = 0; row < 5; row++) {
-      if (col === 2 && row === 2) {
-        grid[row][col] = 'LIVRE';
-      } else {
-        grid[row][col] = pool[row];
-      }
-    }
-  });
-
-  return grid;
-}
-
 function generateRandomSeed() {
   const buf = new Uint32Array(RANDOM_SEED_LENGTH);
   if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
